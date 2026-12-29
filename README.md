@@ -23,7 +23,9 @@ It combines a FastAPI backend, FFmpeg/Pillow processing pipelines, and a respons
 
 Default content language in the product is **Portuguese (Brazil)**, with additional locale support for **Portuguese (Portugal)**, **English**, and **Spanish**.
 
-![Pixel Forge 1.2.0 in English showing the image conversion workspace](docs/assets/pixel-forge-1.2.0-en-landscape.png)
+The workspace fills the application window. The sidebar becomes a horizontal tab bar on smaller screens. Use **Appearance** in the toolbar to follow the system theme or choose **Light** or **Dark**.
+
+![Pixel Forge image conversion workspace in English, with a navigation sidebar and separate source and output areas](docs/assets/pixel-forge-workspace.png)
 
 ## ✨ Key Capabilities
 
@@ -273,6 +275,13 @@ The backend supports runtime hardening with environment variables:
 - Repository hygiene blocks local/internal artifacts from being committed (see `.gitignore`).
 
 ## 📝 Changelog
+
+### 2026-12-29 (1.3.0)
+
+- Rebuild the interface to fill the application window, with a desktop sidebar and compact tabs on smaller screens.
+- Organize image and video conversion into source and output areas, and simplify history, settings, credits and the footer.
+- Add light, dark and system appearance modes with a saved preference. Apply the selected theme to previews, dialogs and notifications.
+- Refine keyboard navigation and use localized labels across the four interface languages.
 
 ### 2026-12-29 (1.2.1)
 

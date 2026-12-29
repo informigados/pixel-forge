@@ -1,3 +1,5 @@
+const tone = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 module.exports = {
   content: ["./static/index.html"],
   safelist: [
@@ -16,7 +18,7 @@ module.exports = {
     "grid",
     "grid-cols-2",
     "hidden",
-    "hover:text-white",
+    "hover:text-ink",
     "opacity-0",
     "scale-95",
     "shadow-lg",
@@ -28,11 +30,29 @@ module.exports = {
     "text-red-400",
     "text-rose-500",
     "text-slate-400",
-    "text-white",
+    "text-ink",
     "translate-x-full",
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        slate: {
+          100: tone("ink"), 200: tone("ink"), 300: tone("secondary"), 400: tone("muted"),
+          500: tone("quiet"), 600: tone("line-strong"), 700: tone("line"), 800: tone("raised"),
+          900: tone("surface"), 950: tone("canvas"),
+        },
+        ink: tone("ink"),
+        emerald: {
+          300: tone("accent-text"), 400: tone("accent-text"), 500: tone("accent-text"),
+          600: tone("accent"), 700: tone("accent-hover"), 900: tone("tint-border"), 950: tone("tint"),
+        },
+        red: { 400: tone("danger"), 800: tone("danger"), 900: tone("danger") },
+        rose: { 400: tone("danger"), 500: tone("danger") },
+        amber: { 400: tone("warning"), 500: tone("warning") },
+        yellow: { 200: tone("warning"), 700: tone("warning"), 900: tone("tint") },
+        blue: { 400: tone("info"), 500: tone("info") },
+      },
+    },
   },
   plugins: [],
 };

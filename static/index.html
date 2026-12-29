@@ -7,85 +7,112 @@
   <meta name="description" content="Conversor e otimizador de mídia local com foco em privacidade, velocidade e uso offline.">
   <meta name="author" content="INformigados">
   <link rel="author" href="https://informigados.com.br/">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#111614">
+  <script>
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    let themePreference = 'system';
+    try {
+      const theme = localStorage.getItem('pixelForgeTheme');
+      if (theme === 'light' || theme === 'dark') themePreference = theme;
+    } catch {}
+    function applyTheme() {
+      const theme = themePreference === 'system' ? (systemTheme.matches ? 'dark' : 'light') : themePreference;
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#17201d' : '#ffffff';
+    }
+    applyTheme();
+    systemTheme.addEventListener('change', applyTheme);
+  </script>
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
-  <link rel="stylesheet" href="/static/styles/app.css?v=1.2.1">
-  <link rel="icon" type="image/png" sizes="32x32" href="/images/icon-32.png?v=1.2.1">
+  <link rel="stylesheet" href="/static/styles/app.css?v=1.3.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/icon-32.png?v=1.3.0">
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-emerald-500 selection:text-white">
-
-  <div class="relative z-50 px-4 pt-4 sm:absolute sm:top-4 sm:right-4 sm:px-0 sm:pt-0">
-    <div class="flex justify-center sm:justify-end">
-      <div id="language-switcher" class="relative">
-        <button id="lang-toggle-btn" type="button" onclick="toggleLanguageMenu()" aria-haspopup="true" aria-expanded="false" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700 transition-colors text-sm">
-          <i class="fa-solid fa-globe text-emerald-400"></i>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="app-brand">
+        <img src="/images/logo-dark.png" alt="Pixel Forge" width="1200" height="288" class="brand-logo brand-logo-dark" fetchpriority="high">
+        <img src="/images/logo-light.png" alt="Pixel Forge" width="1200" height="288" class="brand-logo brand-logo-light">
+      </div>
+      <div class="header-status">
+        <div id="sentinel-badge" class="sentinel-badge hidden" role="status">
+          <i class="fa-solid fa-eye" aria-hidden="true"></i>
+          <span data-i18n="sentinel_active">Monitoramento ativo</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div id="theme-switcher" class="menu-anchor">
+          <button id="theme-toggle-btn" type="button" class="toolbar-button theme-button" aria-expanded="false" aria-controls="theme-menu" aria-label="Aparência" data-i18n-aria-label="theme_label" title="Aparência" data-i18n-title="theme_label">
+            <i id="theme-icon" class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i>
+          </button>
+          <div id="theme-menu" class="toolbar-menu hidden" role="group" aria-label="Aparência" data-i18n-aria-label="theme_label">
+            <button type="button" class="toolbar-menu-option" data-theme-option="system" aria-pressed="true"><i class="fa-solid fa-desktop" aria-hidden="true"></i><span data-i18n="theme_system">Sistema</span></button>
+            <button type="button" class="toolbar-menu-option" data-theme-option="light" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i><span data-i18n="theme_light">Claro</span></button>
+            <button type="button" class="toolbar-menu-option" data-theme-option="dark" aria-pressed="false"><i class="fa-solid fa-moon" aria-hidden="true"></i><span data-i18n="theme_dark">Escuro</span></button>
+          </div>
+        </div>
+      <div id="language-switcher" class="menu-anchor">
+        <button id="lang-toggle-btn" type="button" onclick="toggleLanguageMenu()" aria-controls="lang-menu" aria-label="Alterar idioma" aria-describedby="current-lang" data-i18n-aria-label="language_label" aria-expanded="false" class="toolbar-button">
+          <i aria-hidden="true" class="fa-solid fa-globe text-emerald-400"></i>
           <span id="current-lang">PT-BR</span>
-          <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+          <i aria-hidden="true" class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
         </button>
-        <div id="lang-menu" class="absolute right-0 mt-2 w-40 bg-slate-800 border border-slate-700 rounded-lg shadow-xl overflow-hidden hidden z-[70]">
-          <button type="button" onclick="setLanguage('pt')" class="block w-full text-left px-4 py-2 text-sm hover:bg-slate-700 transition-colors flex justify-between items-center">
-              <span>Português (BR)</span>
+        <div id="lang-menu" class="toolbar-menu hidden">
+          <button type="button" onclick="setLanguage('pt')" class="toolbar-menu-option">
+              <span lang="pt-BR">Português (BR)</span>
               <span class="text-xs text-slate-500">PT-BR</span>
           </button>
-          <button type="button" onclick="setLanguage('pt-pt')" class="block w-full text-left px-4 py-2 text-sm hover:bg-slate-700 transition-colors flex justify-between items-center">
-              <span>Português (PT)</span>
+          <button type="button" onclick="setLanguage('pt-pt')" class="toolbar-menu-option">
+              <span lang="pt-PT">Português (PT)</span>
               <span class="text-xs text-slate-500">PT-PT</span>
           </button>
-          <button type="button" onclick="setLanguage('en')" class="block w-full text-left px-4 py-2 text-sm hover:bg-slate-700 transition-colors flex justify-between items-center">
-              <span>English</span>
+          <button type="button" onclick="setLanguage('en')" class="toolbar-menu-option">
+              <span lang="en">English</span>
               <span class="text-xs text-slate-500">EN</span>
           </button>
-          <button type="button" onclick="setLanguage('es')" class="block w-full text-left px-4 py-2 text-sm hover:bg-slate-700 transition-colors flex justify-between items-center">
-              <span>Español</span>
+          <button type="button" onclick="setLanguage('es')" class="toolbar-menu-option">
+              <span lang="es">Español</span>
               <span class="text-xs text-slate-500">ES</span>
           </button>
         </div>
       </div>
-    </div>
-  </div>
 
-  <div class="min-h-screen flex items-center justify-center px-4 py-12">
-    <div class="w-full max-w-4xl bg-slate-900/90 backdrop-blur-sm border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
-
-      <header class="px-4 pt-6 pb-0 sm:p-8 sm:pb-0 space-y-3 text-center relative">
-        <h1 aria-label="Pixel Forge" class="flex items-center justify-center">
-          <img src="/images/logo-dark.png" alt="Pixel Forge" width="1200" height="288" class="brand-logo" fetchpriority="high">
-        </h1>
-        <div id="sentinel-badge" class="hidden mx-auto w-fit items-center gap-2 px-3 py-1 bg-emerald-900/30 border border-emerald-500/30 rounded-full text-emerald-400 text-xs font-medium animate-pulse">
-            <i class="fa-solid fa-eye"></i>
-            <span data-i18n="sentinel_active">Monitoramento Ativo</span>
-        </div>
-        <p class="text-slate-400 max-w-xl mx-auto" data-i18n="app_description">
-          Converta e otimize imagens e vídeos no seu dispositivo.
-        </p>
-      </header>
-
-      <div id="tab-strip" role="tablist" aria-label="Seções principais" data-i18n-aria-label="main_sections" class="tab-strip flex flex-nowrap justify-start lg:justify-center gap-2 sm:gap-4 lg:gap-6 mt-8 border-b border-slate-800 px-4 sm:px-8 overflow-x-auto overscroll-x-contain snap-x snap-mandatory whitespace-nowrap">
-        <button type="button" role="tab" aria-selected="true" onclick="switchTab('images')" id="tab-btn-images" class="snap-center pb-4 px-2 text-sm font-medium border-b-2 border-emerald-500 text-emerald-400 transition-colors shrink-0">
-          <i class="fa-solid fa-image mr-2"></i> <span data-i18n="tab_images">Imagens</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" onclick="switchTab('videos')" id="tab-btn-videos" class="snap-center pb-4 px-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-colors shrink-0">
-          <i class="fa-solid fa-video mr-2"></i> <span data-i18n="tab_videos">Vídeos</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" onclick="switchTab('history')" id="tab-btn-history" class="snap-center pb-4 px-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-colors shrink-0">
-          <i class="fa-solid fa-clock-rotate-left mr-2"></i> <span data-i18n="tab_history">Histórico</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" onclick="switchTab('config')" id="tab-btn-config" class="snap-center pb-4 px-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-colors shrink-0">
-          <i class="fa-solid fa-gear mr-2"></i> <span data-i18n="tab_config">Configurações</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" onclick="switchTab('about')" id="tab-btn-about" class="snap-center pb-4 px-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-colors shrink-0">
-          <i class="fa-solid fa-circle-info mr-2"></i> <span data-i18n="tab_about">Sobre</span>
-        </button>
       </div>
+    </header>
 
-      <div class="p-4 sm:p-8">
+    <aside class="app-sidebar">
+      <div id="tab-strip" role="tablist" aria-label="Seções principais" data-i18n-aria-label="main_sections" class="tab-strip">
+      <button type="button" role="tab" aria-selected="true" aria-controls="tab-images" onclick="switchTab('images')" id="tab-btn-images" class="nav-tab">
+        <i class="fa-solid fa-image" aria-hidden="true"></i><span data-i18n="tab_images">Imagens</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-videos" onclick="switchTab('videos')" id="tab-btn-videos" class="nav-tab">
+        <i class="fa-solid fa-film" aria-hidden="true"></i><span data-i18n="tab_videos">Vídeos</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-history" onclick="switchTab('history')" id="tab-btn-history" class="nav-tab">
+        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="tab_history">Histórico</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-config" onclick="switchTab('config')" id="tab-btn-config" class="nav-tab" aria-label="Configurações" data-i18n-aria-label="tab_config">
+        <i class="fa-solid fa-gear" aria-hidden="true"></i><span class="nav-wide-label" data-i18n="tab_config">Configurações</span><span class="nav-compact-label" data-i18n="tab_config_short">Ajustes</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-about" onclick="switchTab('about')" id="tab-btn-about" class="nav-tab">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i><span data-i18n="tab_about">Sobre</span>
+      </button>
+      </div>
+    </aside>
 
+    <main class="app-main" id="main-content">
         <div id="tab-images" class="space-y-6">
-          <form id="process-form-images" class="space-y-6">
-            <section class="space-y-3">
-              <div class="flex justify-between items-center gap-2">
-                <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider" data-i18n="section_source">Origem</h2>
+          <div class="page-heading">
+            <div>
+              <h1 data-i18n="images_title">Conversão de imagens</h1>
+              <p data-i18n="images_description">Converta e otimize suas imagens. Selecione arquivos ou uma pasta para começar.</p>
+            </div>
+          </div>
+          <form id="process-form-images" class="converter-form">
+            <section class="source-panel">
+              <div class="panel-heading">
+                <h2 class="panel-title" data-i18n="section_source">Origem</h2>
                 <div class="relative min-w-0">
                     <select id="image-presets" aria-label="Presets Inteligentes" data-i18n-aria-label="about_feature_presets_title" onchange="applyImagePreset(this.value)" class="max-w-full truncate pl-8 pr-8 py-1.5 text-xs rounded-lg border border-slate-700 bg-slate-800 text-slate-300 focus:outline-none focus:border-emerald-500 transition-colors appearance-none cursor-pointer hover:bg-slate-700">
                         <option value="none" selected data-i18n="preset_none">Sem preset (Original)</option>
@@ -95,71 +122,73 @@
                         <option value="thumbnail" data-i18n="preset_thumbnail">Miniatura do YouTube (1280×720)</option>
                         <option value="print" data-i18n="preset_print">Impressão (TIFF)</option>
                     </select>
-                    <i class="fa-solid fa-wand-magic-sparkles absolute left-2.5 top-2 text-emerald-500 text-xs pointer-events-none"></i>
-                    <i class="fa-solid fa-chevron-down absolute right-2.5 top-2 text-slate-400 text-xs pointer-events-none"></i>
+                    <i aria-hidden="true" class="fa-solid fa-wand-magic-sparkles absolute left-2.5 top-2 text-emerald-500 text-xs pointer-events-none"></i>
+                    <i aria-hidden="true" class="fa-solid fa-chevron-down absolute right-2.5 top-2 text-slate-400 text-xs pointer-events-none"></i>
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label class="relative flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-slate-700 bg-slate-800/50 cursor-pointer hover:bg-slate-800 transition-all group">
+              <div class="source-modes">
+                <label class="source-mode">
                   <input type="radio" name="mode_images" value="upload" class="peer sr-only" checked onchange="updateMode('images')">
-                  <i class="fa-solid fa-cloud-arrow-up text-slate-400 peer-checked:text-emerald-400 group-hover:scale-110 transition-transform"></i>
-                  <span class="text-sm font-medium text-slate-300 peer-checked:text-white" data-i18n="mode_upload">Upload de arquivos</span>
-                  <span class="absolute inset-0 border-2 border-emerald-500 rounded-xl opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none"></span>
+                  <i aria-hidden="true" class="fa-solid fa-arrow-up-from-bracket"></i>
+                  <span data-i18n="mode_upload">Arquivos</span>
                 </label>
-                <label class="relative flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-slate-700 bg-slate-800/50 cursor-pointer hover:bg-slate-800 transition-all group">
+                <label class="source-mode">
                   <input type="radio" name="mode_images" value="folder" class="peer sr-only" onchange="updateMode('images')">
-                  <i class="fa-solid fa-folder-open text-slate-400 peer-checked:text-emerald-400 group-hover:scale-110 transition-transform"></i>
-                  <span class="text-sm font-medium text-slate-300 peer-checked:text-white" data-i18n="mode_folder">Pasta local</span>
-                  <span class="absolute inset-0 border-2 border-emerald-500 rounded-xl opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none"></span>
+                  <i aria-hidden="true" class="fa-regular fa-folder-open"></i>
+                  <span data-i18n="mode_folder">Pasta local</span>
                 </label>
               </div>
 
-                <div id="upload-source-images" class="space-y-2 mt-4 p-6 border-2 border-dashed border-slate-700 rounded-xl bg-slate-800/30 text-center hover:border-slate-600 hover:bg-slate-800/50 transition-all duration-200"
+                <div id="upload-source-images" class="drop-zone"
                      ondragover="handleDragOver(event, 'images')"
                      ondragleave="handleDragLeave(event, 'images')"
                      ondrop="handleDrop(event, 'images')">
-                  <i class="fa-solid fa-images text-3xl text-slate-500 mb-2 transition-transform duration-200" id="icon-upload-images"></i>
-                  <label class="block text-sm font-medium text-slate-300 cursor-pointer">
-                    <span class="hover:underline text-emerald-400 font-semibold" data-i18n="select_images">Clique para selecionar imagens</span>
-                    <span class="text-slate-500" data-i18n="or_drag">ou arraste e solte aqui</span>
+                  <div class="drop-mark" aria-hidden="true"><i aria-hidden="true" class="fa-regular fa-image"></i></div>
+                  <label class="drop-trigger">
+                    <span class="drop-title" data-i18n="select_images">Selecionar imagens</span>
+                    <span class="drop-hint" data-i18n="or_drag">ou arraste e solte aqui</span>
                     <input type="file" name="files" multiple accept=".jpg,.jpeg,.png,.webp,.bmp,.tiff,.tif,.ico,.avif" class="sr-only">
                   </label>
-                  <p class="text-xs text-slate-500 mt-2">JPG, PNG, WEBP, AVIF, BMP, TIFF, ICO</p>
-                  <div id="file-list-images" class="text-xs text-emerald-400 mt-2 font-medium"></div>
+                  <p class="drop-formats">JPG, PNG, WEBP, AVIF, BMP, TIFF, ICO</p>
+                  <div id="file-list-images" class="drop-count" role="status"></div>
                 </div>
 
-              <div id="folder-source-images" class="space-y-2 hidden">
+              <div id="folder-source-images" class="folder-source space-y-2 hidden">
                 <label class="block text-xs font-medium text-slate-400" data-i18n="folder_path">Caminho da pasta</label>
                 <div class="relative flex gap-2">
                   <div class="relative flex-1">
-                    <i class="fa-solid fa-folder absolute left-3 top-3 text-slate-500"></i>
+                    <i aria-hidden="true" class="fa-solid fa-folder absolute left-3 top-3 text-slate-500"></i>
                     <input type="text" name="source_dir" placeholder="C:\Users\..." class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors">
                   </div>
                   <button type="button" aria-label="Selecionar pasta" data-i18n-aria-label="select_folder_label" onclick="selectFolder(this.previousElementSibling.querySelector('input'))" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-300 transition-colors">
-                    <i class="fa-solid fa-ellipsis"></i>
+                    <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
                   </button>
                 </div>
               </div>
             </section>
 
-            <section class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-800">
+            <section class="output-panel">
+              <div class="panel-heading">
+                <h2 class="panel-title" data-i18n="output_title">Saída</h2>
+                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+              </div>
               <div class="space-y-4">
                 <div class="space-y-2">
                   <label class="block text-xs font-medium text-slate-400" data-i18n="output_folder">Pasta de destino</label>
                   <div class="relative flex gap-2">
                     <div class="relative flex-1">
-                      <i class="fa-solid fa-hard-drive absolute left-3 top-3 text-slate-500"></i>
+                      <i aria-hidden="true" class="fa-solid fa-hard-drive absolute left-3 top-3 text-slate-500"></i>
                       <input type="text" name="output_dir" required value="output/images" placeholder="C:\Output" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors">
                     </div>
                     <button type="button" aria-label="Selecionar pasta" data-i18n-aria-label="select_folder_label" onclick="selectFolder(this.previousElementSibling.querySelector('input'))" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-300 transition-colors">
-                      <i class="fa-solid fa-ellipsis"></i>
+                      <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
                     </button>
                   </div>
                 </div>
 
                 <div class="space-y-2">
                   <label class="block text-xs font-medium text-slate-400" data-i18n="format">Formato</label>
-                  <select name="target_format" class="w-full px-4 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors appearance-none">
+                  <select name="target_format" class="w-full px-4 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors">
                     <option value="webp" data-i18n="format_webp">WEBP (recomendado)</option>
                     <option value="jpg">JPG</option>
                     <option value="png">PNG</option>
@@ -180,14 +209,14 @@
                   <input type="range" name="quality" min="1" max="100" value="80" aria-label="Qualidade da imagem" data-i18n-aria-label="quality_images" aria-valuetext="80%" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500" oninput="updateQualitySlider(this, 'quality-val-images')">
                 </div>
 
-                <div class="flex items-center gap-3 p-3 rounded-lg border border-slate-700 bg-slate-800/30">
+                <div class="option-row">
                     <input type="checkbox" name="strip_metadata" id="strip_metadata" class="w-4 h-4 rounded border-slate-600 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-slate-900 bg-slate-700" checked>
                     <label for="strip_metadata" class="text-xs text-slate-300 select-none cursor-pointer" data-i18n="strip_metadata">Remover Metadados (Privacidade)</label>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 relative">
+                <div class="grid grid-cols-2 gap-3 relative">
                   <div id="dim-overlay-images" class="hidden absolute inset-0 bg-slate-900/60 z-10 rounded-lg backdrop-blur-[1px] items-center justify-center border border-slate-700/50">
-                      <span class="text-xs font-medium text-emerald-400 bg-slate-900/80 px-2 py-1 rounded border border-emerald-900/50 shadow-sm">Dimensões Originais</span>
+                      <span class="text-xs font-medium text-emerald-400 bg-slate-900/80 px-2 py-1 rounded border border-emerald-900/50 shadow-sm" data-i18n="original_dimensions">Dimensões originais</span>
                   </div>
                   <div class="space-y-2">
                     <label class="block text-xs font-medium text-slate-400" data-i18n="width">Largura (px)</label>
@@ -203,17 +232,16 @@
                     <label for="keep-original-dims" class="text-xs text-slate-400 cursor-pointer hover:text-slate-300 transition-colors" data-i18n="keep_original_dims">Manter dimensões originais</label>
                 </div>
               </div>
-            </section>
-
-            <div class="pt-6">
-              <button type="submit" id="submit-btn-images" class="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-900/20 transition-all hover:shadow-emerald-900/40 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed">
-                <i class="fa-solid fa-bolt"></i>
-                <span data-i18n="btn_process_images">Processar Imagens</span>
+            <div class="converter-actions">
+              <button type="submit" id="submit-btn-images" class="primary-action">
+                <span data-i18n="btn_process_images">Processar imagens</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
               </button>
             </div>
+            </section>
           </form>
 
-          <div id="progress-section-images" class="hidden border-t border-slate-800 bg-slate-900/50 p-6 rounded-xl mt-6 relative">
+          <div id="progress-section-images" class="hidden progress-section">
             <div class="space-y-3 mb-6">
                 <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                     <div id="progress-bar-images" class="h-full w-0 bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
@@ -227,11 +255,11 @@
             <div class="pt-4 border-t border-slate-800/50">
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
                     <h3 class="text-sm font-bold text-slate-400 flex items-center gap-2">
-                        <i class="fa-solid fa-terminal text-emerald-500"></i>
+                        <i aria-hidden="true" class="fa-solid fa-terminal text-emerald-500"></i>
                         <span data-i18n="process_log">Log de Processamento</span>
                     </h3>
                     <button type="button" onclick="clearProgress('images')" class="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-red-900/30 text-xs text-slate-400 hover:text-red-400 border border-slate-700 hover:border-red-800 rounded-lg transition-colors" title="Limpar Histórico" data-i18n-title="clear_history">
-                        <i class="fa-solid fa-trash-can"></i>
+                        <i aria-hidden="true" class="fa-solid fa-trash-can"></i>
                         <span data-i18n="clear_history">Limpar</span>
                     </button>
                 </div>
@@ -242,14 +270,20 @@
         </div>
 
         <div id="tab-videos" class="hidden">
+          <div class="page-heading">
+            <div>
+              <h1 data-i18n="videos_title">Conversão de vídeos</h1>
+              <p data-i18n="videos_description">Converta e otimize seus vídeos. Selecione arquivos ou uma pasta para começar.</p>
+            </div>
+          </div>
           <div id="ffmpeg-warning" class="hidden p-4 mb-4 text-sm text-yellow-200 bg-yellow-900/30 border border-yellow-700 rounded-lg" role="alert">
-            <i class="fa-solid fa-triangle-exclamation mr-2"></i>
+            <i aria-hidden="true" class="fa-solid fa-triangle-exclamation mr-2"></i>
             <span data-i18n="ffmpeg_missing">FFmpeg não detectado. A conversão de vídeos pode não funcionar.</span>
           </div>
-          <form id="process-form-videos" class="space-y-6">
-            <section class="space-y-3">
-              <div class="flex justify-between items-center gap-2">
-                <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider" data-i18n="section_source">Origem</h2>
+          <form id="process-form-videos" class="converter-form">
+            <section class="source-panel">
+              <div class="panel-heading">
+                <h2 class="panel-title" data-i18n="section_source">Origem</h2>
                 <div class="relative min-w-0">
                     <select id="video-presets" aria-label="Presets Inteligentes" data-i18n-aria-label="about_feature_presets_title" onchange="applyPreset(this.value)" class="max-w-full truncate pl-8 pr-8 py-1.5 text-xs rounded-lg border border-slate-700 bg-slate-800 text-slate-300 focus:outline-none focus:border-emerald-500 transition-colors appearance-none cursor-pointer hover:bg-slate-700">
                         <option value="none" selected data-i18n="preset_none">Sem preset (Original)</option>
@@ -259,71 +293,73 @@
                         <option value="email" data-i18n="preset_email">Email (480p Leve)</option>
                         <option value="archive" data-i18n="preset_archive">Arquivo (Original, H.265)</option>
                     </select>
-                    <i class="fa-solid fa-wand-magic-sparkles absolute left-2.5 top-2 text-emerald-500 text-xs pointer-events-none"></i>
-                    <i class="fa-solid fa-chevron-down absolute right-2.5 top-2 text-slate-400 text-xs pointer-events-none"></i>
+                    <i aria-hidden="true" class="fa-solid fa-wand-magic-sparkles absolute left-2.5 top-2 text-emerald-500 text-xs pointer-events-none"></i>
+                    <i aria-hidden="true" class="fa-solid fa-chevron-down absolute right-2.5 top-2 text-slate-400 text-xs pointer-events-none"></i>
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label class="relative flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-slate-700 bg-slate-800/50 cursor-pointer hover:bg-slate-800 transition-all group">
+              <div class="source-modes">
+                <label class="source-mode">
                   <input type="radio" name="mode_videos" value="upload" class="peer sr-only" checked onchange="updateMode('videos')">
-                  <i class="fa-solid fa-cloud-arrow-up text-slate-400 peer-checked:text-emerald-400 group-hover:scale-110 transition-transform"></i>
-                  <span class="text-sm font-medium text-slate-300 peer-checked:text-white" data-i18n="mode_upload">Upload de arquivos</span>
-                  <span class="absolute inset-0 border-2 border-emerald-500 rounded-xl opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none"></span>
+                  <i aria-hidden="true" class="fa-solid fa-arrow-up-from-bracket"></i>
+                  <span data-i18n="mode_upload">Arquivos</span>
                 </label>
-                <label class="relative flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-slate-700 bg-slate-800/50 cursor-pointer hover:bg-slate-800 transition-all group">
+                <label class="source-mode">
                   <input type="radio" name="mode_videos" value="folder" class="peer sr-only" onchange="updateMode('videos')">
-                  <i class="fa-solid fa-folder-open text-slate-400 peer-checked:text-emerald-400 group-hover:scale-110 transition-transform"></i>
-                  <span class="text-sm font-medium text-slate-300 peer-checked:text-white" data-i18n="mode_folder">Pasta local</span>
-                  <span class="absolute inset-0 border-2 border-emerald-500 rounded-xl opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none"></span>
+                  <i aria-hidden="true" class="fa-regular fa-folder-open"></i>
+                  <span data-i18n="mode_folder">Pasta local</span>
                 </label>
               </div>
 
-              <div id="upload-source-videos" class="space-y-2 mt-4 p-6 border-2 border-dashed border-slate-700 rounded-xl bg-slate-800/30 text-center hover:border-slate-600 hover:bg-slate-800/50 transition-all duration-200"
+              <div id="upload-source-videos" class="drop-zone"
                    ondragover="handleDragOver(event, 'videos')"
                    ondragleave="handleDragLeave(event, 'videos')"
                    ondrop="handleDrop(event, 'videos')">
-                <i class="fa-solid fa-film text-3xl text-slate-500 mb-2 transition-transform duration-200" id="icon-upload-videos"></i>
-                <label class="block text-sm font-medium text-slate-300 cursor-pointer">
-                  <span class="hover:underline text-emerald-400 font-semibold" data-i18n="select_videos">Clique para selecionar vídeos</span>
-                  <span class="text-slate-500" data-i18n="or_drag">ou arraste e solte aqui</span>
+                  <div class="drop-mark" aria-hidden="true"><i aria-hidden="true" class="fa-regular fa-file-video"></i></div>
+                <label class="drop-trigger">
+                  <span class="drop-title" data-i18n="select_videos">Selecionar vídeos</span>
+                  <span class="drop-hint" data-i18n="or_drag">ou arraste e solte aqui</span>
                   <input type="file" name="files" multiple accept=".mp4,.mkv,.avi,.mov,.webm,.flv,.wmv" class="hidden">
                 </label>
-                <p class="text-xs text-slate-500 mt-2">MP4, MKV, AVI, MOV, WEBM, WMV, FLV</p>
-                <div id="file-list-videos" class="text-xs text-emerald-400 mt-2 font-medium"></div>
+                <p class="drop-formats">MP4, MKV, AVI, MOV, WEBM, WMV, FLV</p>
+                <div id="file-list-videos" class="drop-count" role="status"></div>
               </div>
 
-              <div id="folder-source-videos" class="space-y-2 hidden">
+              <div id="folder-source-videos" class="folder-source space-y-2 hidden">
                 <label class="block text-xs font-medium text-slate-400" data-i18n="folder_path">Caminho da pasta</label>
                 <div class="relative flex gap-2">
                   <div class="relative flex-1">
-                    <i class="fa-solid fa-folder absolute left-3 top-3 text-slate-500"></i>
+                    <i aria-hidden="true" class="fa-solid fa-folder absolute left-3 top-3 text-slate-500"></i>
                     <input type="text" name="source_dir" placeholder="C:\Users\..." class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors">
                   </div>
                   <button type="button" aria-label="Selecionar pasta" data-i18n-aria-label="select_folder_label" onclick="selectFolder(this.previousElementSibling.querySelector('input'))" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-300 transition-colors">
-                    <i class="fa-solid fa-ellipsis"></i>
+                    <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
                   </button>
                 </div>
               </div>
             </section>
 
-            <section class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-800">
+            <section class="output-panel">
+              <div class="panel-heading">
+                <h2 class="panel-title" data-i18n="output_title">Saída</h2>
+                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+              </div>
               <div class="space-y-4">
                 <div class="space-y-2">
                   <label class="block text-xs font-medium text-slate-400" data-i18n="output_folder">Pasta de destino</label>
                   <div class="relative flex gap-2">
                     <div class="relative flex-1">
-                      <i class="fa-solid fa-hard-drive absolute left-3 top-3 text-slate-500"></i>
+                      <i aria-hidden="true" class="fa-solid fa-hard-drive absolute left-3 top-3 text-slate-500"></i>
                       <input type="text" name="output_dir" required value="output/videos" placeholder="C:\Output" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors">
                     </div>
                     <button type="button" aria-label="Selecionar pasta" data-i18n-aria-label="select_folder_label" onclick="selectFolder(this.previousElementSibling.querySelector('input'))" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-300 transition-colors">
-                      <i class="fa-solid fa-ellipsis"></i>
+                      <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
                     </button>
                   </div>
                 </div>
 
                 <div class="space-y-2">
                   <label class="block text-xs font-medium text-slate-400" data-i18n="format">Formato</label>
-                  <select name="target_format" class="w-full px-4 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors appearance-none">
+                  <select name="target_format" class="w-full px-4 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors">
                     <option value="mp4">MP4 (H.264/AAC)</option>
                     <option value="mp4_hevc" data-i18n="format_hevc">MP4 (H.265/HEVC, alta eficiência)</option>
                     <option value="mkv">MKV</option>
@@ -345,19 +381,19 @@
                   <input type="range" name="quality" min="1" max="100" value="80" aria-label="Qualidade do vídeo" data-i18n-aria-label="quality_videos" aria-valuetext="80%" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500" oninput="updateQualitySlider(this, 'quality-val-videos')">
                 </div>
 
-                <div class="flex items-center gap-3 p-3 rounded-lg border border-slate-700 bg-slate-800/30">
+                <div class="option-row">
                     <input type="checkbox" name="remove_audio" id="remove_audio" class="w-4 h-4 rounded border-slate-600 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-slate-900 bg-slate-700">
                     <label for="remove_audio" class="text-xs text-slate-300 select-none cursor-pointer" data-i18n="remove_audio">Remover Áudio</label>
                 </div>
 
-                <div class="flex items-center gap-3 p-3 rounded-lg border border-slate-700 bg-slate-800/30">
+                <div class="option-row">
                     <input type="checkbox" name="strip_metadata" id="strip_metadata_videos" class="w-4 h-4 rounded border-slate-600 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-slate-900 bg-slate-700">
                     <label for="strip_metadata_videos" class="text-xs text-slate-300 select-none cursor-pointer" data-i18n="remove_metadata">Remover Metadados (Privacidade)</label>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 relative">
+                <div class="grid grid-cols-2 gap-3 relative">
                   <div id="dim-overlay-videos" class="hidden absolute inset-0 bg-slate-900/60 z-10 rounded-lg backdrop-blur-[1px] items-center justify-center border border-slate-700/50">
-                      <span class="text-xs font-medium text-emerald-400 bg-slate-900/80 px-2 py-1 rounded border border-emerald-900/50 shadow-sm">Dimensões Originais</span>
+                      <span class="text-xs font-medium text-emerald-400 bg-slate-900/80 px-2 py-1 rounded border border-emerald-900/50 shadow-sm" data-i18n="original_dimensions">Dimensões originais</span>
                   </div>
 
                   <div class="space-y-2">
@@ -375,17 +411,16 @@
                     <label for="keep_original_dims_videos" class="text-xs text-slate-300 select-none cursor-pointer" data-i18n="keep_original_dims">Manter dimensões originais</label>
                 </div>
               </div>
-            </section>
-
-            <div class="pt-6">
-              <button type="submit" id="submit-btn-videos" class="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-900/20 transition-all hover:shadow-emerald-900/40 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed">
-                <i class="fa-solid fa-bolt"></i>
-                <span data-i18n="btn_process_videos">Processar Vídeos</span>
+            <div class="converter-actions">
+              <button type="submit" id="submit-btn-videos" class="primary-action">
+                <span data-i18n="btn_process_videos">Processar vídeos</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
               </button>
             </div>
+            </section>
           </form>
 
-          <div id="progress-section-videos" class="hidden border-t border-slate-800 bg-slate-900/50 p-6 rounded-xl mt-6 relative">
+          <div id="progress-section-videos" class="hidden progress-section">
             <div class="space-y-3 mb-6">
                 <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                     <div id="progress-bar-videos" class="h-full w-0 bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
@@ -399,11 +434,11 @@
             <div class="pt-4 border-t border-slate-800/50">
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
                     <h3 class="text-sm font-bold text-slate-400 flex items-center gap-2">
-                        <i class="fa-solid fa-terminal text-emerald-500"></i>
+                        <i aria-hidden="true" class="fa-solid fa-terminal text-emerald-500"></i>
                         <span data-i18n="process_log">Log de Processamento</span>
                     </h3>
                     <button type="button" onclick="clearProgress('videos')" class="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-red-900/30 text-xs text-slate-400 hover:text-red-400 border border-slate-700 hover:border-red-800 rounded-lg transition-colors" title="Limpar Histórico" data-i18n-title="clear_history">
-                        <i class="fa-solid fa-trash-can"></i>
+                        <i aria-hidden="true" class="fa-solid fa-trash-can"></i>
                         <span data-i18n="clear_history">Limpar</span>
                     </button>
                 </div>
@@ -413,215 +448,134 @@
           </div>
         </div>
 
-        <div id="tab-history" class="space-y-6 hidden">
-             <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
-                <h3 class="text-lg font-medium text-white" data-i18n="history_title">Histórico da Sessão</h3>
-                <button type="button" onclick="clearHistory()" class="px-3 py-1.5 text-xs bg-slate-800 hover:bg-red-900/30 text-slate-400 hover:text-red-400 border border-slate-700 hover:border-red-800 rounded-lg transition-colors flex items-center gap-2">
-                    <i class="fa-solid fa-trash"></i> <span data-i18n="clear_history">Limpar</span>
+        <div id="tab-history" class="hidden">
+          <div class="page-heading">
+            <div>
+              <h1 data-i18n="history_title">Histórico da sessão</h1>
+              <p data-i18n="history_description">Acesse os arquivos convertidos durante esta sessão.</p>
+            </div>
+            <button type="button" onclick="clearHistory()" class="secondary-action" id="clear-history-btn">
+              <i class="fa-regular fa-trash-can" aria-hidden="true"></i> <span data-i18n="clear_history">Limpar</span>
+            </button>
+          </div>
+          <div id="history-list"></div>
+        </div>
+
+        <div id="tab-config" class="hidden">
+          <div class="page-heading">
+            <div>
+              <h1 data-i18n="tab_config">Configurações</h1>
+              <p data-i18n="settings_description">Gerencie o monitoramento automático e encontre ajuda.</p>
+            </div>
+          </div>
+          <div class="settings-layout">
+            <section class="detail-section">
+              <div class="detail-heading">
+                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                <div>
+                  <h2 data-i18n="about_feature_sentinel_title">Modo Sentinela</h2>
+                  <p data-i18n="sentinel_desc">Monitore uma pasta para processamento automático.</p>
+                </div>
+                <input type="checkbox" role="switch" name="sentinel_enabled" id="config-sentinel-enabled" aria-label="Modo Sentinela" data-i18n-aria-label="sentinel_mode" onchange="toggleSentinel(this.checked)">
+              </div>
+              <div id="sentinel-settings" class="settings-fields">
+                <label for="config-watch-folder" data-i18n="watch_folder">Pasta monitorada</label>
+                <div class="flex gap-2">
+                  <input type="text" name="watch_folder" id="config-watch-folder" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="C:\...">
+                  <button type="button" onclick="selectFolder(document.getElementById('config-watch-folder'))" class="secondary-action" data-i18n="select_folder_btn">Selecionar</button>
+                </div>
+                <p class="settings-note" data-i18n="sentinel_legend_desc">Os arquivos monitorados são organizados em pastas para originais, convertidos e falhas.</p>
+                <button type="button" onclick="saveGlobalConfig()" class="primary-action">
+                  <i class="fa-regular fa-floppy-disk" aria-hidden="true"></i> <span data-i18n="save_activate">Salvar configurações</span>
                 </button>
-             </div>
-
-             <div id="history-list" class="space-y-2 max-h-[50vh] overflow-y-auto pr-2">
-                <div class="text-center py-10 text-slate-500 italic" id="empty-history">
-                    <i class="fa-solid fa-clock-rotate-left text-3xl mb-3 opacity-20 block"></i>
-                    <span data-i18n="no_history">Nenhum item processado nesta sessão.</span>
+              </div>
+            </section>
+            <section class="detail-section">
+              <div class="detail-heading">
+                <i class="fa-solid fa-headset" aria-hidden="true"></i>
+                <div>
+                  <h2 data-i18n="support_title">Suporte</h2>
+                  <p data-i18n="report_bug_desc">Relate erros ou envie sugestões diretamente para nossa equipe.</p>
                 </div>
-             </div>
+              </div>
+              <a href="mailto:contato@informigados.com.br?subject=Pixel%20Forge" class="secondary-action">
+                <i class="fa-regular fa-envelope" aria-hidden="true"></i> <span data-i18n="btn_report_bug">Reportar erro</span>
+              </a>
+            </section>
+          </div>
         </div>
 
-        <div id="tab-config" class="space-y-6 hidden">
-            <h3 class="text-lg font-medium text-white mb-2" data-i18n="config_title">Preferências Globais</h3>
-            <p class="text-sm text-slate-400 mb-6" data-i18n="config_desc">Configurações persistentes da aplicação.</p>
-
-            <div id="config-form" class="space-y-4">
-                <div class="p-4 bg-slate-900/50 rounded-lg border border-slate-700">
-                    <div class="mb-4 p-3 rounded-lg border border-emerald-500/25 bg-emerald-950/20">
-                        <p class="text-xs font-semibold text-emerald-300 mb-1" data-i18n="sentinel_legend_title">Como funciona o Modo Sentinela?</p>
-                        <p class="text-xs text-slate-300 leading-relaxed" data-i18n="sentinel_legend_desc">Quando ativado, os arquivos monitorados são organizados em output/sentinel-mode: originais em originals, convertidos em processed e falhas em errors.</p>
-                    </div>
-                    <div class="flex items-center justify-between mb-4">
-                        <div>
-                            <h4 class="text-sm font-medium text-white flex items-center gap-2">
-                                <i class="fa-solid fa-eye text-emerald-500"></i>
-                                <span data-i18n="sentinel_mode">Modo Sentinela</span>
-                            </h4>
-                            <p class="text-xs text-slate-500 mt-1" data-i18n="sentinel_desc">Monitoramento automático.</p>
-                        </div>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" name="sentinel_enabled" id="config-sentinel-enabled" aria-label="Modo Sentinela" data-i18n-aria-label="sentinel_mode" class="sr-only peer" onchange="toggleSentinel(this.checked)">
-                            <span class="w-11 h-6 bg-slate-700 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-emerald-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></span>
-                        </label>
-                    </div>
-
-                    <div id="sentinel-settings" class="transition-opacity duration-200">
-                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="watch_folder">Pasta Monitorada</label>
-                        <div class="flex gap-2">
-                            <input type="text" name="watch_folder" id="config-watch-folder" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-300 focus:border-emerald-500 focus:outline-none" placeholder="C:\...">
-                            <button type="button" onclick="selectFolder(document.getElementById('config-watch-folder'))" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm transition-colors border border-slate-600 shadow-sm" data-i18n="select_folder_btn">
-                                Selecionar
-                            </button>
-                        </div>
-                        <div class="mt-4 flex justify-end">
-                             <button type="button" onclick="saveGlobalConfig()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium transition-colors shadow-lg shadow-emerald-900/20">
-                                <i class="fa-solid fa-save mr-1"></i> <span data-i18n="save_activate">Salvar configurações</span>
-                             </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pt-6 border-t border-slate-800">
-                    <h4 class="text-sm font-medium text-white flex items-center gap-2 mb-4">
-                        <i class="fa-solid fa-headset text-emerald-500"></i>
-                        <span data-i18n="support_title">Suporte</span>
-                    </h4>
-
-                    <div class="p-4 bg-slate-900/50 rounded-lg border border-slate-700 flex items-center justify-between gap-4">
-                        <div>
-                            <p class="text-sm text-slate-300 font-medium" data-i18n="report_bug_title">Encontrou um problema?</p>
-                            <p class="text-xs text-slate-500 mt-1" data-i18n="report_bug_desc">Relate erros ou envie sugestões diretamente para nossa equipe.</p>
-                        </div>
-                        <a href="mailto:contato@informigados.com.br?subject=Pixel%20Forge%20-%20Reportar%20Erro" class="shrink-0 px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 hover:border-rose-500/40 rounded-lg text-xs font-medium transition-all flex items-center gap-2">
-                            <i class="fa-solid fa-bug"></i>
-                            <span data-i18n="btn_report_bug">Reportar Erro</span>
-                        </a>
-                    </div>
-                </div>
+        <div id="tab-about" class="hidden">
+          <div class="page-heading">
+            <div>
+              <h1 data-i18n="about_header">Sobre o Pixel Forge</h1>
+              <p data-i18n="app_description">Converta e otimize imagens e vídeos no seu dispositivo.</p>
             </div>
+          </div>
+          <div class="about-layout">
+            <section class="detail-section">
+              <div class="detail-heading">
+                <img src="/images/icon-192.png" alt="" width="48" height="48">
+                <div>
+                  <h2>Pixel Forge</h2>
+                  <p data-i18n="about_version">Versão 1.3.0</p>
+                </div>
+              </div>
+              <div class="about-links">
+                <a href="https://github.com/informigados/pixel-forge/" target="_blank" rel="noopener noreferrer" class="secondary-action">
+                  <i class="fa-brands fa-github" aria-hidden="true"></i> <span data-i18n="about_repo_link">Acessar repositório</span>
+                </a>
+                <a href="https://github.com/informigados/pixel-forge/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" class="secondary-action">
+                  <i class="fa-solid fa-code-pull-request" aria-hidden="true"></i> <span data-i18n="btn_contribute">Contribuir</span>
+                </a>
+                <a href="https://informigados.com.br/" target="_blank" rel="noopener noreferrer" class="secondary-action">
+                  <i class="fa-regular fa-heart" aria-hidden="true"></i> <span data-i18n="btn_support">Apoiar projeto</span>
+                </a>
+              </div>
+            </section>
+            <section class="detail-section">
+              <h2 data-i18n="about_authors_title">Autores</h2>
+              <div class="author-list">
+                <a href="https://github.com/informigados/" target="_blank" rel="noopener noreferrer">
+                  <img src="/images/authors/informigados.webp" width="40" height="40" alt="">
+                  <span>INformigados</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+                <a href="https://github.com/AlexBritoDEV" target="_blank" rel="noopener noreferrer">
+                  <img src="/images/authors/alex-brito-dev.webp" width="40" height="40" alt="">
+                  <span>Alex Brito</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+              </div>
+              <p class="settings-note">Python · FastAPI · Pillow · FFmpeg</p>
+            </section>
+          </div>
         </div>
+    </main>
 
-        <div id="tab-about" class="hidden animate-fade-in space-y-6">
-            <div class="bg-slate-800/50 backdrop-blur rounded-2xl p-6 border border-slate-700/50 shadow-xl">
-                <div class="flex items-center gap-4 mb-4">
-                    <img src="/images/icon-192.png" alt="" width="48" height="48" class="shrink-0">
-                    <div>
-                        <h2 class="text-xl font-bold text-white" data-i18n="about_header">Sobre o Pixel Forge</h2>
-                        <p class="text-slate-400 text-sm" data-i18n="about_version">Versão 1.2.1</p>
-                    </div>
-                </div>
-                <p class="text-slate-300 leading-relaxed mb-4" data-i18n="about_description">
-                    O Pixel Forge é uma ferramenta poderosa e intuitiva para otimização e conversão de mídia local.
-                    Desenvolvido para profissionais que buscam eficiência, o sistema oferece processamento seguro,
-                    presets inteligentes e feedback em tempo real.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="bg-slate-800/30 rounded-xl p-5 border border-slate-700/30">
-                    <h3 class="text-emerald-400 font-semibold mb-3 text-sm"><i class="fa-solid fa-wand-magic-sparkles mr-2"></i><span data-i18n="about_feature_presets_title">Presets Inteligentes</span></h3>
-                    <p class="text-slate-400 text-xs" data-i18n="about_feature_presets_desc">Configurações otimizadas para redes sociais e web.</p>
-                </div>
-                <div class="bg-slate-800/30 rounded-xl p-5 border border-slate-700/30">
-                    <h3 class="text-emerald-400 font-semibold mb-3 text-sm"><i class="fa-solid fa-eye mr-2"></i><span data-i18n="about_feature_sentinel_title">Modo Sentinela</span></h3>
-                    <p class="text-slate-400 text-xs" data-i18n="about_feature_sentinel_desc">Monitoramento automático de pastas para conversão instantânea.</p>
-                </div>
-                <div class="bg-slate-800/30 rounded-xl p-5 border border-slate-700/30">
-                    <h3 class="text-emerald-400 font-semibold mb-3 text-sm"><i class="fa-solid fa-bolt mr-2"></i><span data-i18n="about_feature_performance_title">Alta Performance</span></h3>
-                    <p class="text-slate-400 text-xs" data-i18n="about_feature_performance_desc">Processamento multithread local com FFmpeg e Pillow.</p>
-                </div>
-                <div class="bg-slate-800/30 rounded-xl p-5 border border-slate-700/30">
-                    <h3 class="text-emerald-400 font-semibold mb-3 text-sm"><i class="fa-solid fa-shield-halved mr-2"></i><span data-i18n="about_feature_privacy_title">Privacidade</span></h3>
-                    <p class="text-slate-400 text-xs" data-i18n="about_feature_privacy_desc">Seus arquivos nunca saem do seu computador.</p>
-                </div>
-            </div>
-
-            <div class="bg-slate-800/30 rounded-xl p-6 border border-slate-700/30">
-                <h3 class="text-white font-semibold mb-4 text-sm" data-i18n="about_credits_title">Tecnologias &amp; Créditos</h3>
-                <div class="flex flex-wrap gap-2 mb-6">
-                    <span class="px-2 py-1 bg-slate-700/50 rounded text-[10px] text-slate-300 border border-slate-600/50">FastAPI</span>
-                    <span class="px-2 py-1 bg-slate-700/50 rounded text-[10px] text-slate-300 border border-slate-600/50">Python</span>
-                    <span class="px-2 py-1 bg-slate-700/50 rounded text-[10px] text-slate-300 border border-slate-600/50">FFmpeg</span>
-                    <span class="px-2 py-1 bg-slate-700/50 rounded text-[10px] text-slate-300 border border-slate-600/50">TailwindCSS</span>
-                </div>
-
-                <div class="pt-4 border-t border-slate-700/50 space-y-4">
-                    <div class="flex flex-col md:flex-row justify-between items-center gap-4">
-                        <p class="text-slate-500 text-xs" data-i18n="about_built_by">Desenvolvido com ❤️ pela equipe INformigados</p>
-                        <a href="https://github.com/informigados/pixel-forge/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors text-xs font-medium">
-                            <i class="fa-brands fa-github"></i>
-                            <span data-i18n="about_repo_link">Acessar Repositório</span>
-                        </a>
-                    </div>
-
-                    <h4 class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3 mt-4" data-i18n="about_authors_title">Autores</h4>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div class="flex items-center gap-3 p-3 bg-slate-900/50 rounded-lg border border-slate-700/50 hover:bg-slate-800/80 transition-colors">
-                            <img src="images/authors/informigados.webp" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTAxODIxIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIwIDIxdi0yYTQgNCAwIDAgMC00LTRINGE0IDQgMCAwIDAtNCA0djIiPjwvcGF0aD48Y2lyY2xlIGN4PSIxMiIgY3k9IjciIHI9IjQiPjwvY2lyY2xlPjwvc3ZnPg=='" class="w-10 h-10 rounded-full object-cover border border-emerald-500/30 bg-emerald-900/20" alt="INformigados">
-                            <div>
-                                <h4 class="text-white text-xs font-bold">INformigados</h4>
-                                <a href="https://github.com/informigados/" target="_blank" rel="noopener noreferrer" class="text-emerald-500 text-[10px] hover:underline">github.com/informigados</a>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-3 p-3 bg-slate-900/50 rounded-lg border border-slate-700/50 hover:bg-slate-800/80 transition-colors">
-                            <img src="images/authors/alex-brito-dev.webp" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTAxODIxIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIwIDIxdi0yYTQgNCAwIDAgMC00LTRINGE0IDQgMCAwIDAtNCA0djIiPjwvcGF0aD48Y2lyY2xlIGN4PSIxMiIgY3k9IjciIHI9IjQiPjwvY2lyY2xlPjwvc3ZnPg=='" class="w-10 h-10 rounded-full object-cover border border-emerald-500/30 bg-emerald-900/20" alt="Alex Brito">
-                            <div>
-                                <h4 class="text-white text-xs font-bold">Alex Brito</h4>
-                                <a href="https://github.com/AlexBritoDEV" target="_blank" rel="noopener noreferrer" class="text-emerald-500 text-[10px] hover:underline">github.com/AlexBritoDEV</a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <h4 class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3 mt-6" data-i18n="collaborators_title">Colaboradores</h4>
-                    <div class="p-4 bg-slate-900/30 rounded-lg border border-slate-700/30 text-center">
-                        <i class="fa-solid fa-users-gear text-2xl text-slate-500 mb-2"></i>
-                        <p class="text-slate-400 text-xs leading-relaxed" data-i18n="collab_text">
-                            Junte-se à revolução! Estamos em busca de talentos para elevar o nível desta ferramenta. Contribua com seu código e ganhe destaque exclusivo em nossa galeria de colaboradores.
-                        </p>
-                        <a href="https://github.com/informigados/pixel-forge" target="_blank" rel="noopener noreferrer" class="inline-block mt-3 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] rounded border border-slate-700 transition-colors">
-                            <i class="fa-brands fa-github mr-1"></i> <span data-i18n="btn_contribute">Contribuir</span>
-                        </a>
-                    </div>
-
-                    <h4 class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3 mt-6" data-i18n="patrons_title">Patrocinadores</h4>
-                    <div class="p-4 bg-gradient-to-br from-slate-900/50 to-emerald-900/10 rounded-lg border border-slate-700/30 text-center">
-                        <i class="fa-solid fa-heart text-2xl text-rose-500 mb-2 animate-pulse"></i>
-                        <p class="text-slate-400 text-xs leading-relaxed" data-i18n="patrons_text">
-                            Seja um pilar da nossa comunidade! Seu patrocínio é o combustível que mantém esta e outras ferramentas inovadoras vivas e gratuitas para todos.
-                        </p>
-                        <a href="https://informigados.com.br" target="_blank" rel="noopener noreferrer" class="inline-block mt-3 px-3 py-1.5 bg-emerald-900/20 hover:bg-emerald-900/40 text-emerald-400 text-[10px] rounded border border-emerald-500/30 transition-colors">
-                            <i class="fa-solid fa-hand-holding-dollar mr-1"></i> <span data-i18n="btn_support">Apoiar Projeto</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="mt-8"></div>
-
-      </div>
-
-      <footer class="bg-slate-900 border-t border-slate-800 px-8 py-6 flex flex-col md:flex-row md:flex-wrap lg:flex-nowrap items-center justify-between text-xs text-slate-500 gap-4">
-        <span id="copyright">&copy; Pixel Forge</span>
-
-        <span class="text-slate-400">
-            <span data-i18n="designed_by">Projetado por</span> <a href="https://informigados.com.br" target="_blank" rel="noopener noreferrer" class="text-emerald-500 hover:text-emerald-400 hover:underline transition-colors font-medium">INformigados</a>
-        </span>
-
-        <span class="flex items-center gap-2">
-            <i class="fa-solid fa-shield-halved text-emerald-500"></i>
-            <span data-i18n="secure_environment">Ambiente Seguro</span>
-        </span>
-      </footer>
-    </div>
+    <footer class="app-footer">
+      <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span data-i18n="secure_environment">Processamento local</span></span>
+      <span id="copyright">&copy; Pixel Forge</span>
+      <a href="https://informigados.com.br/" target="_blank" rel="noopener noreferrer">INformigados</a>
+    </footer>
   </div>
 
   <div id="comparison-modal" role="dialog" aria-modal="true" aria-labelledby="comparison-title" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-5xl flex flex-col max-h-[90vh]">
         <div class="p-4 border-b border-slate-800 flex justify-between items-center">
-            <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                <i class="fa-solid fa-code-compare text-emerald-500"></i>
+            <h3 class="text-lg font-bold text-ink flex items-center gap-2">
+                <i aria-hidden="true" class="fa-solid fa-code-compare text-emerald-500"></i>
                 <span id="comparison-title" data-i18n="comparison_title">Comparação Visual</span>
             </h3>
             <div class="flex items-center gap-3">
                 <div class="flex bg-slate-800 rounded-lg p-1 border border-slate-700">
-                    <button type="button" onclick="toggleComparisonMode(1)" id="btn-mode-1" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors bg-emerald-600 text-white shadow-sm" title="Modo Deslizante" data-i18n-title="compare_slider">
-                        <i class="fa-solid fa-arrows-left-right mr-1"></i> <span data-i18n="compare_slider">Deslizante</span>
+                    <button type="button" onclick="toggleComparisonMode(1)" id="btn-mode-1" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors bg-emerald-600 text-ink shadow-sm" title="Modo Deslizante" data-i18n-title="compare_slider">
+                        <i aria-hidden="true" class="fa-solid fa-arrows-left-right mr-1"></i> <span data-i18n="compare_slider">Deslizante</span>
                     </button>
-                    <button type="button" onclick="toggleComparisonMode(2)" id="btn-mode-2" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors text-slate-400 hover:text-white" title="Modo Lado a Lado" data-i18n-title="compare_side">
-                        <i class="fa-solid fa-columns mr-1"></i> <span data-i18n="compare_side">Lado a lado</span>
+                    <button type="button" onclick="toggleComparisonMode(2)" id="btn-mode-2" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors text-slate-400 hover:text-ink" title="Modo Lado a Lado" data-i18n-title="compare_side">
+                        <i aria-hidden="true" class="fa-solid fa-columns mr-1"></i> <span data-i18n="compare_side">Lado a lado</span>
                     </button>
                 </div>
-                <button type="button" onclick="closeComparison()" aria-label="Fechar comparação" data-i18n-aria-label="compare_close" class="text-slate-400 hover:text-white transition-colors ml-2">
-                    <i class="fa-solid fa-xmark text-xl"></i>
+                <button type="button" onclick="closeComparison()" aria-label="Fechar comparação" data-i18n-aria-label="compare_close" class="text-slate-400 hover:text-ink transition-colors ml-2">
+                    <i aria-hidden="true" class="fa-solid fa-xmark text-xl"></i>
                 </button>
             </div>
         </div>
@@ -632,17 +586,17 @@
                 <div id="comparison-mode-1" class="relative w-full h-full max-h-[70vh] flex justify-center items-center">
                      <div class="relative max-w-full max-h-full aspect-auto select-none group" id="comparison-container">
                         <img id="img-original" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="block max-w-full max-h-[65vh] object-contain transition-all duration-300" alt="Original" data-i18n-alt="original">
-                        <div class="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded backdrop-blur-md border border-white/10 z-20" data-i18n="original">Original</div>
+                        <div class="absolute top-2 left-2 bg-black/60 media-label text-xs px-2 py-1 rounded backdrop-blur-md border border-white/10 z-20" data-i18n="original">Original</div>
 
                         <div id="img-processed-wrapper" class="absolute inset-0 overflow-hidden w-full bg-white/5 shadow-[0_0_20px_rgba(16,185,129,0.5)] z-10">
                             <img id="img-processed" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="block w-full h-full object-contain object-left" alt="Otimizado" data-i18n-alt="optimized">
-                            <div class="absolute top-2 right-2 bg-emerald-600/90 text-white text-xs px-2 py-1 rounded backdrop-blur-md shadow-lg" data-i18n="optimized">Otimizado</div>
+                            <div class="absolute top-2 right-2 bg-emerald-600/90 media-label text-xs px-2 py-1 rounded backdrop-blur-md shadow-lg" data-i18n="optimized">Otimizado</div>
                         </div>
 
                         <div class="absolute inset-0 flex items-center w-full h-full pointer-events-none z-30">
                              <div id="slider-handle" class="h-full w-0.5 bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)] relative left-[50%]">
                                 <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center shadow-lg cursor-grab pointer-events-auto hover:scale-110 transition-transform">
-                                    <i class="fa-solid fa-arrows-left-right text-white text-xs"></i>
+                                    <i aria-hidden="true" class="fa-solid fa-arrows-left-right media-label text-xs"></i>
                                 </div>
                              </div>
                         </div>
@@ -653,11 +607,11 @@
 
                 <div id="comparison-mode-2" class="hidden w-full min-h-[300px] md:min-h-[420px] gap-4">
                     <div class="relative h-full flex flex-col items-center justify-center bg-black/20 rounded-lg overflow-hidden border border-slate-700/50">
-                        <div class="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded backdrop-blur-md border border-white/10 z-10" data-i18n="original">Original</div>
+                        <div class="absolute top-2 left-2 bg-black/60 media-label text-xs px-2 py-1 rounded backdrop-blur-md border border-white/10 z-10" data-i18n="original">Original</div>
                         <img id="img-original-2" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="max-w-full max-h-full object-contain" alt="Original" data-i18n-alt="original">
                     </div>
                     <div class="relative h-full flex flex-col items-center justify-center bg-black/20 rounded-lg overflow-hidden border border-emerald-900/30">
-                        <div class="absolute top-2 right-2 bg-emerald-600/90 text-white text-xs px-2 py-1 rounded backdrop-blur-md shadow-lg z-10" data-i18n="optimized">Otimizado</div>
+                        <div class="absolute top-2 right-2 bg-emerald-600/90 media-label text-xs px-2 py-1 rounded backdrop-blur-md shadow-lg z-10" data-i18n="optimized">Otimizado</div>
                         <img id="img-processed-2" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="max-w-full max-h-full object-contain" alt="Otimizado" data-i18n-alt="optimized">
                     </div>
                 </div>
@@ -672,7 +626,7 @@
             <div class="flex gap-4">
                 <div class="text-center">
                     <span class="block text-slate-500" data-i18n="original_size">Tamanho Original</span>
-                    <span id="size-original" class="text-white font-mono">-</span>
+                    <span id="size-original" class="text-ink font-mono">-</span>
                 </div>
                 <div class="text-center">
                     <span class="block text-slate-500" data-i18n="optimized_size">Tamanho Otimizado</span>
@@ -683,7 +637,7 @@
     </div>
   </div>
 
-    <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     function showToast(message, type = 'info') {
@@ -691,26 +645,21 @@
         if (!container) return;
 
         const toast = document.createElement('div');
-        toast.className = `pointer-events-auto w-full p-4 rounded-lg shadow-lg border-l-4 transform transition-all duration-300 translate-x-full opacity-0 flex items-center justify-between gap-3 ${
-            type === 'success' ? 'bg-slate-800 border-emerald-500 text-white' :
-            type === 'error' ? 'bg-slate-800 border-red-500 text-white' :
-            type === 'processing' ? 'bg-slate-800 border-blue-500 text-white' :
-            'bg-slate-800 border-slate-500 text-white'
-        }`;
+        toast.className = 'app-toast pointer-events-auto transition-all duration-200 translate-y-2 opacity-0';
+        toast.dataset.type = type;
 
         const content = document.createElement('div');
-        content.className = 'flex items-center gap-3';
+        content.className = 'flex items-center gap-2 min-w-0';
 
+        const icons = {
+            success: 'fa-circle-check text-emerald-400',
+            error: 'fa-circle-exclamation text-red-400',
+            warning: 'fa-triangle-exclamation text-amber-400',
+            processing: 'fa-spinner fa-spin text-blue-400',
+        };
         const icon = document.createElement('i');
-        if (type === 'success') {
-            icon.className = 'fa-solid fa-circle-check text-emerald-500';
-        } else if (type === 'error') {
-            icon.className = 'fa-solid fa-circle-exclamation text-red-500';
-        } else if (type === 'processing') {
-            icon.className = 'fa-solid fa-spinner fa-spin text-blue-500';
-        } else {
-            icon.className = 'fa-solid fa-circle-info text-slate-400';
-        }
+        icon.className = `fa-solid ${icons[type] || 'fa-circle-info text-blue-400'}`;
+        icon.setAttribute('aria-hidden', 'true');
 
         const text = document.createElement('span');
         text.className = 'text-sm font-medium';
@@ -718,8 +667,9 @@
 
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
-        closeBtn.className = 'text-slate-400 hover:text-white transition-colors';
-        closeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        closeBtn.className = 'secondary-action toast-close';
+        closeBtn.setAttribute('aria-label', t('dismiss_notification'));
+        closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
         closeBtn.addEventListener('click', () => toast.remove());
 
         content.appendChild(icon);
@@ -729,15 +679,13 @@
         container.appendChild(toast);
 
         requestAnimationFrame(() => {
-            toast.classList.remove('translate-x-full', 'opacity-0');
+            toast.classList.remove('translate-y-2', 'opacity-0');
         });
 
-        if (type !== 'processing') {
-            setTimeout(() => {
-                toast.classList.add('translate-x-full', 'opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 5000);
-        }
+        setTimeout(() => {
+            toast.classList.add('translate-y-2', 'opacity-0');
+            setTimeout(() => toast.remove(), 200);
+        }, 6000);
 
         return toast;
     };
@@ -751,17 +699,17 @@
 
             <div class="flex flex-col items-center text-center space-y-4">
                 <div id="modal-icon-wrapper" class="w-16 h-16 rounded-full flex items-center justify-center bg-slate-800 border border-slate-700 shadow-inner">
-                    <i id="modal-icon" class="text-3xl text-emerald-500 fa-solid fa-check"></i>
+                    <i aria-hidden="true" id="modal-icon" class="text-3xl text-emerald-500 fa-solid fa-check"></i>
                 </div>
 
-                <h3 id="modal-title" class="text-xl font-bold text-white">Título</h3>
+                <h3 id="modal-title" class="text-xl font-bold text-ink">Título</h3>
                 <p id="modal-message" class="text-slate-400 text-sm leading-relaxed">Mensagem aqui...</p>
 
                 <div id="modal-buttons" class="flex gap-3 w-full pt-4">
                     <button type="button" id="modal-btn-cancel" class="flex-1 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-medium transition-colors border border-slate-700">
                         Cancelar
                     </button>
-                    <button type="button" id="modal-btn-confirm" class="flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-emerald-900/20">
+                    <button type="button" id="modal-btn-confirm" class="flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-ink rounded-xl text-sm font-medium transition-colors shadow-lg shadow-emerald-900/20">
                         Confirmar
                     </button>
                 </div>
@@ -772,11 +720,26 @@
     <script>
     const translations = {
       pt: {
+        images_title: "Conversão de imagens",
+        images_description: "Converta e otimize suas imagens. Selecione arquivos ou uma pasta para começar.",
+        videos_title: "Conversão de vídeos",
+        videos_description: "Converta e otimize seus vídeos. Selecione arquivos ou uma pasta para começar.",
+        output_title: "Saída",
+        original_dimensions: "Dimensões originais",
+        history_description: "Acesse os arquivos convertidos durante esta sessão.",
+        settings_description: "Gerencie o monitoramento automático e encontre ajuda.",
+        language_label: "Alterar idioma",
+        tab_config_short: "Ajustes",
+        dismiss_notification: "Fechar notificação",
+        theme_label: "Aparência",
+        theme_system: "Sistema",
+        theme_light: "Claro",
+        theme_dark: "Escuro",
+        secure_environment: "Processamento local",
         main_sections: "Seções principais",
         quality_images: "Qualidade da imagem",
         quality_videos: "Qualidade do vídeo",
         select_folder_label: "Selecionar pasta",
-        designed_by: "Projetado por",
         compare: "Comparar",
         compare_slider: "Deslizante",
         compare_side: "Lado a lado",
@@ -828,10 +791,10 @@
         no_history: "Nenhum item processado nesta sessão.",
         confirm_clear: "Limpar histórico?",
         section_source: "Origem",
-        mode_upload: "Upload de arquivos",
+        mode_upload: "Arquivos",
         mode_folder: "Pasta local",
-        select_images: "Clique para selecionar imagens",
-        select_videos: "Clique para selecionar vídeos",
+        select_images: "Selecionar imagens",
+        select_videos: "Selecionar vídeos",
         folder_path: "Caminho da pasta",
         output_folder: "Pasta de destino",
         select_folder_btn: "Selecionar",
@@ -839,11 +802,8 @@
         quality: "Qualidade",
         width: "Largura (px)",
         height: "Altura (px)",
-        btn_process_images: "Processar Imagens",
-        btn_process_videos: "Processar Vídeos",
-        config_title: "Preferências Globais",
-        config_desc: "Configurações persistentes da aplicação.",
-        secure_environment: "Ambiente Seguro",
+        btn_process_images: "Processar imagens",
+        btn_process_videos: "Processar vídeos",
         status_processing: "Processando...",
         processing: "Processando",
         status_success: "Concluído com sucesso!",
@@ -860,35 +820,20 @@
         comparison_title: "Comparação Antes e Depois",
         sentinel_mode: "Modo Sentinela (Monitoramento de Pasta)",
         sentinel_desc: "Monitore uma pasta para processamento automático.",
-        sentinel_legend_title: "Como funciona o Modo Sentinela?",
         sentinel_legend_desc: "Quando ativado, os arquivos monitorados são organizados em output/sentinel-mode: originais em originals, convertidos em processed e falhas em errors.",
         watch_folder: "Pasta Monitorada",
         sentinel_active: "Monitoramento Ativo",
         save_activate: "Salvar configurações",
         support_title: "Suporte",
-        report_bug_title: "Encontrou um problema?",
         report_bug_desc: "Relate erros ou envie sugestões diretamente para nossa equipe.",
         btn_report_bug: "Reportar Erro",
         about_header: "Sobre o Pixel Forge",
-        about_version: "Versão 1.2.1",
-        about_description: "O Pixel Forge é uma ferramenta poderosa e intuitiva para otimização e conversão de mídia local. Desenvolvido para profissionais que buscam eficiência, o sistema oferece processamento seguro, presets inteligentes e feedback em tempo real.",
+        about_version: "Versão 1.3.0",
         about_feature_presets_title: "Presets Inteligentes",
-        about_feature_presets_desc: "Configurações otimizadas para redes sociais e web.",
         about_feature_sentinel_title: "Modo Sentinela",
-        about_feature_sentinel_desc: "Monitoramento automático de pastas para conversão instantânea.",
-        about_feature_performance_title: "Alta Performance",
-        about_feature_performance_desc: "Processamento multithread local com FFmpeg e Pillow.",
-        about_feature_privacy_title: "Privacidade",
-        about_feature_privacy_desc: "Seus arquivos nunca saem do seu computador.",
-        about_credits_title: "Tecnologias & Créditos",
-        about_built_by: "Desenvolvido com ❤️ pela equipe INformigados",
         about_repo_link: "Acessar Repositório",
         about_authors_title: "Autores",
-        collaborators_title: "Colaboradores",
-        collab_text: "Junte-se à revolução! Estamos em busca de talentos para elevar o nível desta ferramenta. Contribua com seu código e ganhe destaque exclusivo em nossa galeria de colaboradores.",
         btn_contribute: "Contribuir",
-        patrons_title: "Patrocinadores",
-        patrons_text: "Seja um pilar da nossa comunidade! Seu patrocínio é o combustível que mantém esta e outras ferramentas inovadoras vivas e gratuitas para todos.",
         btn_support: "Apoiar Projeto",
         sentinel_error: "Erro (Sentinela): {file}",
         files_selected_count: "{count} arquivo(s) selecionado(s)",
@@ -896,11 +841,26 @@
         folder_dialog_unavailable: "Não foi possível abrir o seletor de pasta."
       },
       'pt-pt': {
+        images_title: "Conversão de imagens",
+        images_description: "Converta e otimize imagens. Selecione ficheiros ou uma pasta para começar.",
+        videos_title: "Conversão de vídeos",
+        videos_description: "Converta e otimize vídeos. Selecione ficheiros ou uma pasta para começar.",
+        output_title: "Saída",
+        original_dimensions: "Dimensões originais",
+        history_description: "Aceda aos ficheiros convertidos durante esta sessão.",
+        settings_description: "Faça a gestão da monitorização automática e encontre ajuda.",
+        language_label: "Alterar idioma",
+        tab_config_short: "Opções",
+        dismiss_notification: "Fechar notificação",
+        theme_label: "Aparência",
+        theme_system: "Sistema",
+        theme_light: "Claro",
+        theme_dark: "Escuro",
+        secure_environment: "Processamento local",
         main_sections: "Secções principais",
         quality_images: "Qualidade da imagem",
         quality_videos: "Qualidade do vídeo",
         select_folder_label: "Selecionar pasta",
-        designed_by: "Desenvolvido por",
         compare: "Comparar",
         compare_slider: "Deslizante",
         compare_side: "Lado a lado",
@@ -952,10 +912,10 @@
         no_history: "Nenhum item processado nesta sessão.",
         confirm_clear: "Limpar histórico?",
         section_source: "Origem",
-        mode_upload: "Carregar ficheiros",
+        mode_upload: "Ficheiros",
         mode_folder: "Pasta local",
-        select_images: "Clique para selecionar imagens",
-        select_videos: "Clique para selecionar vídeos",
+        select_images: "Selecionar imagens",
+        select_videos: "Selecionar vídeos",
         folder_path: "Caminho da pasta",
         output_folder: "Pasta de destino",
         select_folder_btn: "Selecionar",
@@ -963,11 +923,8 @@
         quality: "Qualidade",
         width: "Largura (px)",
         height: "Altura (px)",
-        btn_process_images: "Processar Imagens",
-        btn_process_videos: "Processar Vídeos",
-        config_title: "Preferências Globais",
-        config_desc: "Definições persistentes da aplicação.",
-        secure_environment: "Ambiente Seguro",
+        btn_process_images: "Processar imagens",
+        btn_process_videos: "Processar vídeos",
         status_processing: "A processar...",
         processing: "A processar",
         status_success: "Concluído com sucesso!",
@@ -984,35 +941,20 @@
         comparison_title: "Comparação Antes e Depois",
         sentinel_mode: "Modo Sentinela (Monitorização de Pasta)",
         sentinel_desc: "Monitorize uma pasta para processamento automático.",
-        sentinel_legend_title: "Como funciona o Modo Sentinela?",
         sentinel_legend_desc: "Quando ativado, os ficheiros monitorizados são organizados em output/sentinel-mode: originais em originals, convertidos em processed e falhas em errors.",
         watch_folder: "Pasta Monitorizada",
         sentinel_active: "Monitorização Ativa",
         save_activate: "Guardar configurações",
         support_title: "Suporte",
-        report_bug_title: "Encontrou um problema?",
         report_bug_desc: "Relate erros ou envie sugestões diretamente para a nossa equipa.",
         btn_report_bug: "Reportar Erro",
         about_header: "Sobre o Pixel Forge",
-        about_version: "Versão 1.2.1",
-        about_description: "O Pixel Forge é uma ferramenta poderosa e intuitiva para otimização e conversão de multimédia local. Desenvolvido para profissionais que procuram eficiência, o sistema oferece processamento seguro, presets inteligentes e feedback em tempo real.",
+        about_version: "Versão 1.3.0",
         about_feature_presets_title: "Presets Inteligentes",
-        about_feature_presets_desc: "Configurações otimizadas para redes sociais e web.",
         about_feature_sentinel_title: "Modo Sentinela",
-        about_feature_sentinel_desc: "Monitorização automática de pastas para conversão instantânea.",
-        about_feature_performance_title: "Alto Desempenho",
-        about_feature_performance_desc: "Processamento multithread local com FFmpeg e Pillow.",
-        about_feature_privacy_title: "Privacidade",
-        about_feature_privacy_desc: "Os seus ficheiros nunca saem do seu computador.",
-        about_credits_title: "Tecnologias & Créditos",
-        about_built_by: "Desenvolvido com ❤️ pela equipa INformigados",
         about_repo_link: "Aceder ao Repositório",
         about_authors_title: "Autores",
-        collaborators_title: "Colaboradores",
-        collab_text: "Junte-se à revolução! Estamos à procura de talentos para elevar o nível desta ferramenta. Contribua com o seu código e ganhe destaque exclusivo na nossa galeria de colaboradores.",
         btn_contribute: "Contribuir",
-        patrons_title: "Patrocinadores",
-        patrons_text: "Seja um pilar da nossa comunidade! O seu patrocínio é o combustível que mantém esta e outras ferramentas inovadoras vivas e gratuitas para todos.",
         btn_support: "Apoiar Projeto",
         sentinel_error: "Erro (Sentinela): {file}",
         files_selected_count: "{count} ficheiro(s) selecionado(s)",
@@ -1020,11 +962,26 @@
         folder_dialog_unavailable: "Não foi possível abrir o seletor de pasta."
       },
       en: {
+        images_title: "Image conversion",
+        images_description: "Convert and optimize images. Choose files or a folder to get started.",
+        videos_title: "Video conversion",
+        videos_description: "Convert and optimize videos. Choose files or a folder to get started.",
+        output_title: "Output",
+        original_dimensions: "Original dimensions",
+        history_description: "Access the files converted during this session.",
+        settings_description: "Manage automatic folder monitoring and find help.",
+        language_label: "Change language",
+        tab_config_short: "Settings",
+        dismiss_notification: "Dismiss notification",
+        theme_label: "Appearance",
+        theme_system: "System",
+        theme_light: "Light",
+        theme_dark: "Dark",
+        secure_environment: "Local processing",
         main_sections: "Main sections",
         quality_images: "Image quality",
         quality_videos: "Video quality",
         select_folder_label: "Select folder",
-        designed_by: "Designed by",
         compare: "Compare",
         compare_slider: "Slider",
         compare_side: "Side by side",
@@ -1076,10 +1033,10 @@
         no_history: "No items processed in this session.",
         confirm_clear: "Clear history?",
         section_source: "Source",
-        mode_upload: "File Upload",
+        mode_upload: "Files",
         mode_folder: "Local Folder",
-        select_images: "Click to select images",
-        select_videos: "Click to select videos",
+        select_images: "Choose images",
+        select_videos: "Choose videos",
         folder_path: "Folder Path",
         output_folder: "Destination Folder",
         select_folder_btn: "Select",
@@ -1089,9 +1046,6 @@
         height: "Height (px)",
         btn_process_images: "Process Images",
         btn_process_videos: "Process Videos",
-        config_title: "Global Preferences",
-        config_desc: "Persistent application settings.",
-        secure_environment: "Secure Environment",
         status_processing: "Processing...",
         processing: "Processing",
         status_success: "Completed successfully!",
@@ -1108,35 +1062,20 @@
         comparison_title: "Before and After Comparison",
         sentinel_mode: "Sentinel Mode (Watch Folder)",
         sentinel_desc: "Monitor a folder for automatic processing.",
-        sentinel_legend_title: "How does Sentinel Mode work?",
         sentinel_legend_desc: "When enabled, monitored files are organized under output/sentinel-mode: originals in originals, converted files in processed, and failures in errors.",
         watch_folder: "Watch Folder",
         sentinel_active: "Monitoring Active",
         save_activate: "Save settings",
         support_title: "Support",
-        report_bug_title: "Found a bug?",
         report_bug_desc: "Report errors or send suggestions directly to our team.",
         btn_report_bug: "Report Bug",
         about_header: "About Pixel Forge",
-        about_version: "Version 1.2.1",
-        about_description: "Pixel Forge is a powerful and intuitive tool for local media optimization and conversion. Built for professionals who need efficiency, the system offers secure processing, smart presets, and real-time feedback.",
+        about_version: "Version 1.3.0",
         about_feature_presets_title: "Smart Presets",
-        about_feature_presets_desc: "Optimized settings for social platforms and the web.",
         about_feature_sentinel_title: "Sentinel Mode",
-        about_feature_sentinel_desc: "Automatic folder monitoring for instant conversion.",
-        about_feature_performance_title: "High Performance",
-        about_feature_performance_desc: "Local multithreaded processing with FFmpeg and Pillow.",
-        about_feature_privacy_title: "Privacy",
-        about_feature_privacy_desc: "Your files never leave your computer.",
-        about_credits_title: "Technology & Credits",
-        about_built_by: "Built with ❤️ by the INformigados team",
         about_repo_link: "Open Repository",
         about_authors_title: "Authors",
-        collaborators_title: "Collaborators",
-        collab_text: "Join the revolution! We are looking for talents to elevate this tool. Contribute with your code and get exclusive recognition in our contributors gallery.",
         btn_contribute: "Contribute",
-        patrons_title: "Sponsors",
-        patrons_text: "Be a pillar of our community! Your sponsorship is the fuel that keeps this and other innovative tools alive and free for everyone.",
         btn_support: "Support Project",
         sentinel_error: "Error (Sentinel): {file}",
         files_selected_count: "{count} file(s) selected",
@@ -1144,11 +1083,26 @@
         folder_dialog_unavailable: "Unable to open the folder picker."
       },
       es: {
+        images_title: "Conversión de imágenes",
+        images_description: "Convierte y optimiza imágenes. Selecciona archivos o una carpeta para empezar.",
+        videos_title: "Conversión de vídeos",
+        videos_description: "Convierte y optimiza vídeos. Selecciona archivos o una carpeta para empezar.",
+        output_title: "Salida",
+        original_dimensions: "Dimensiones originales",
+        history_description: "Accede a los archivos convertidos durante esta sesión.",
+        settings_description: "Configura la vigilancia automática de carpetas y encuentra ayuda.",
+        language_label: "Cambiar idioma",
+        tab_config_short: "Ajustes",
+        dismiss_notification: "Cerrar notificación",
+        theme_label: "Apariencia",
+        theme_system: "Sistema",
+        theme_light: "Claro",
+        theme_dark: "Oscuro",
+        secure_environment: "Procesamiento local",
         main_sections: "Secciones principales",
         quality_images: "Calidad de imagen",
         quality_videos: "Calidad de vídeo",
         select_folder_label: "Seleccionar carpeta",
-        designed_by: "Diseñado por",
         compare: "Comparar",
         compare_slider: "Deslizador",
         compare_side: "Lado a lado",
@@ -1200,10 +1154,10 @@
         no_history: "Ningún elemento procesado en esta sesión.",
         confirm_clear: "¿Limpiar historial?",
         section_source: "Origen",
-        mode_upload: "Subir archivos",
+        mode_upload: "Archivos",
         mode_folder: "Carpeta local",
-        select_images: "Haga clic para seleccionar imágenes",
-        select_videos: "Haga clic para seleccionar videos",
+        select_images: "Seleccionar imágenes",
+        select_videos: "Seleccionar vídeos",
         folder_path: "Ruta de la carpeta",
         output_folder: "Carpeta de destino",
         select_folder_btn: "Seleccionar",
@@ -1213,9 +1167,6 @@
         height: "Alto (px)",
         btn_process_images: "Procesar Imágenes",
         btn_process_videos: "Procesar Videos",
-        config_title: "Preferencias Globales",
-        config_desc: "Configuraciones persistentes de la aplicación.",
-        secure_environment: "Entorno Seguro",
         status_processing: "Procesando...",
         processing: "Procesando",
         status_success: "¡Completado con éxito!",
@@ -1232,35 +1183,20 @@
         comparison_title: "Comparación Antes y Después",
         sentinel_mode: "Modo Centinela (Carpeta Vigilada)",
         sentinel_desc: "Supervisar una carpeta para el procesamiento automático.",
-        sentinel_legend_title: "Como funciona el Modo Centinela?",
         sentinel_legend_desc: "Cuando está activo, los archivos monitorizados se organizan en output/sentinel-mode: originales en originals, convertidos en processed y fallos en errors.",
         watch_folder: "Carpeta Vigilada",
         sentinel_active: "Monitoreo Activo",
         save_activate: "Guardar configuración",
         support_title: "Soporte",
-        report_bug_title: "¿Encontró un problema?",
         report_bug_desc: "Informe errores o envíe sugerencias directamente a nuestro equipo.",
         btn_report_bug: "Reportar Error",
         about_header: "Acerca de Pixel Forge",
-        about_version: "Versión 1.2.1",
-        about_description: "Pixel Forge es una herramienta potente e intuitiva para la optimización y conversión local de medios. Diseñado para profesionales que buscan eficiencia, el sistema ofrece procesamiento seguro, presets inteligentes y retroalimentación en tiempo real.",
+        about_version: "Versión 1.3.0",
         about_feature_presets_title: "Presets Inteligentes",
-        about_feature_presets_desc: "Configuraciones optimizadas para redes sociales y la web.",
         about_feature_sentinel_title: "Modo Centinela",
-        about_feature_sentinel_desc: "Supervisión automática de carpetas para conversión instantánea.",
-        about_feature_performance_title: "Alto Rendimiento",
-        about_feature_performance_desc: "Procesamiento local multihilo con FFmpeg y Pillow.",
-        about_feature_privacy_title: "Privacidad",
-        about_feature_privacy_desc: "Sus archivos nunca salen de su computadora.",
-        about_credits_title: "Tecnologías y Créditos",
-        about_built_by: "Desarrollado con ❤️ por el equipo INformigados",
         about_repo_link: "Abrir Repositorio",
         about_authors_title: "Autores",
-        collaborators_title: "Colaboradores",
-        collab_text: "¡Únete a la revolución! Estamos buscando talentos para elevar el nivel de esta herramienta. Contribuye con tu código y obtén reconocimiento exclusivo en nuestra galería de colaboradores.",
         btn_contribute: "Contribuir",
-        patrons_title: "Patrocinadores",
-        patrons_text: "¡Sea un pilar de nuestra comunidad! Su patrocinio es el combustible que mantiene vivas y gratuitas esta y otras herramientas innovadoras para todos.",
         btn_support: "Apoyar Proyecto",
         sentinel_error: "Error (Centinela): {file}",
         files_selected_count: "{count} archivo(s) seleccionado(s)",
@@ -1324,7 +1260,15 @@
         }
     });
 
-    document.querySelectorAll('[role="tab"]').forEach((tab, index, tabs) => {
+    const tabStrip = document.getElementById('tab-strip');
+    const desktopNavigation = matchMedia('(min-width: 901px)');
+    function updateTabOrientation() {
+        tabStrip.setAttribute('aria-orientation', desktopNavigation.matches ? 'vertical' : 'horizontal');
+    }
+    updateTabOrientation();
+    desktopNavigation.addEventListener('change', updateTabOrientation);
+
+    tabStrip.querySelectorAll('[role="tab"]').forEach((tab, index, tabs) => {
         tab.tabIndex = index ? -1 : 0;
         tab.setAttribute('aria-controls', tab.id.replace('tab-btn-', 'tab-'));
         const panel = document.getElementById(tab.getAttribute('aria-controls'));
@@ -1332,8 +1276,8 @@
         panel.setAttribute('aria-labelledby', tab.id);
         tab.addEventListener('keydown', event => {
             let next;
-            if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-            if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+            if (event.key === (desktopNavigation.matches ? 'ArrowDown' : 'ArrowRight')) next = (index + 1) % tabs.length;
+            if (event.key === (desktopNavigation.matches ? 'ArrowUp' : 'ArrowLeft')) next = (index + tabs.length - 1) % tabs.length;
             if (event.key === 'Home') next = 0;
             if (event.key === 'End') next = tabs.length - 1;
             if (next == null) return;
@@ -1385,22 +1329,22 @@
                 iconEl.classList.add('fa-check', 'text-emerald-500');
                 iconWrapper.classList.add('bg-emerald-900/20', 'border-emerald-500/30');
                 accent.className = 'absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-500';
-                btnConfirm.className = 'flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-emerald-900/20';
+                btnConfirm.className = 'flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-ink rounded-xl text-sm font-medium transition-colors shadow-lg shadow-emerald-900/20';
             } else if (options.type === 'error') {
                 iconEl.classList.add('fa-triangle-exclamation', 'text-rose-500');
                 iconWrapper.classList.add('bg-rose-900/20', 'border-rose-500/30');
                 accent.className = 'absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 to-red-500';
-                btnConfirm.className = 'flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-rose-900/20';
+                btnConfirm.className = 'flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-ink rounded-xl text-sm font-medium transition-colors shadow-lg shadow-rose-900/20';
             } else if (options.type === 'warning') {
                 iconEl.classList.add('fa-circle-exclamation', 'text-amber-500');
                 iconWrapper.classList.add('bg-amber-900/20', 'border-amber-500/30');
                 accent.className = 'absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 to-orange-500';
-                btnConfirm.className = 'flex-1 px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-amber-900/20';
+                btnConfirm.className = 'flex-1 px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-ink rounded-xl text-sm font-medium transition-colors shadow-lg shadow-amber-900/20';
             } else {
                 iconEl.classList.add('fa-circle-info', 'text-blue-500');
                 iconWrapper.classList.add('bg-blue-900/20', 'border-blue-500/30');
                 accent.className = 'absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-500';
-                btnConfirm.className = 'flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-900/20';
+                btnConfirm.className = 'flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-ink rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-900/20';
             }
 
             btnConfirm.textContent = options.confirmText || 'OK';
@@ -1466,23 +1410,69 @@
         }
     }
 
-    function toggleLanguageMenu(forceOpen = null) {
-      const menu = document.getElementById('lang-menu');
-      const toggle = document.getElementById('lang-toggle-btn');
-      if (!menu || !toggle) return;
+    function setMenuOpen(menu, button, open) {
+      menu.classList.toggle('hidden', !open);
+      button.setAttribute('aria-expanded', String(open));
+    }
 
-      const shouldOpen = forceOpen === null ? menu.classList.contains('hidden') : !!forceOpen;
-      if (shouldOpen) {
-        menu.classList.remove('hidden');
-        toggle.setAttribute('aria-expanded', 'true');
-      } else {
-        menu.classList.add('hidden');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+    const langMenu = document.getElementById('lang-menu');
+    const langToggle = document.getElementById('lang-toggle-btn');
+    const themeMenu = document.getElementById('theme-menu');
+    const themeToggle = document.getElementById('theme-toggle-btn');
+    const themeOptions = [...themeMenu.querySelectorAll('[data-theme-option]')];
+
+    function toggleLanguageMenu(forceOpen = null) {
+      const open = forceOpen ?? langMenu.classList.contains('hidden');
+      if (open) setMenuOpen(themeMenu, themeToggle, false);
+      setMenuOpen(langMenu, langToggle, open);
     }
 
     function closeLanguageMenu() {
       toggleLanguageMenu(false);
+    }
+
+    function syncThemeOptions() {
+      const symbols = { system: 'circle-half-stroke', light: 'sun', dark: 'moon' };
+      document.getElementById('theme-icon').className = `fa-solid fa-${symbols[themePreference]}`;
+      themeOptions.forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.themeOption === themePreference));
+      });
+    }
+
+    syncThemeOptions();
+    themeToggle.addEventListener('click', () => {
+      closeLanguageMenu();
+      setMenuOpen(themeMenu, themeToggle, themeMenu.classList.contains('hidden'));
+    });
+
+    themeOptions.forEach(button => {
+      button.addEventListener('click', () => {
+        themePreference = button.dataset.themeOption;
+        try {
+          localStorage.setItem('pixelForgeTheme', themePreference);
+        } catch {}
+        applyTheme();
+        syncThemeOptions();
+        setMenuOpen(themeMenu, themeToggle, false);
+        themeToggle.focus();
+      });
+    });
+
+    for (const [menu, button] of [[langMenu, langToggle], [themeMenu, themeToggle]]) {
+      const anchor = button.parentElement;
+      anchor.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !menu.classList.contains('hidden')) {
+          event.preventDefault();
+          setMenuOpen(menu, button, false);
+          button.focus();
+        }
+      });
+      anchor.addEventListener('focusout', event => {
+        if (event.relatedTarget && !anchor.contains(event.relatedTarget)) setMenuOpen(menu, button, false);
+      });
+      document.addEventListener('click', event => {
+        if (!anchor.contains(event.target)) setMenuOpen(menu, button, false);
+      });
     }
 
     function setLanguage(lang) {
@@ -1506,17 +1496,12 @@
         });
       }
 
+      if (langMenu.contains(document.activeElement)) langToggle.focus();
       refreshSelectedFileCountLabels();
       toggleComparisonMode(currentComparisonMode);
       renderHistory();
       closeLanguageMenu();
     }
-
-    document.addEventListener('click', (e) => {
-      const switcher = document.getElementById('language-switcher');
-      if (!switcher) return;
-      if (!switcher.contains(e.target)) closeLanguageMenu();
-    });
 
     window.updateQualitySlider = function(slider, valueId) {
       const valueText = `${slider.value}%`;
@@ -1526,46 +1511,23 @@
     };
 
     window.switchTab = function(tabId) {
-      try {
-          const tabs = ['images', 'videos', 'history', 'config', 'about'];
+        const target = document.getElementById(`tab-${tabId}`);
+        if (!target) return;
 
-          tabs.forEach(id => {
-            const el = document.getElementById(`tab-${id}`);
-            if (el) {
-                el.classList.add('hidden');
-            }
+        tabStrip.querySelectorAll('[role="tab"]').forEach(tab => {
+            const panel = document.getElementById(tab.getAttribute('aria-controls'));
+            const selected = panel === target;
+            panel.classList.toggle('hidden', !selected);
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+        });
 
-            const btn = document.getElementById(`tab-btn-${id}`);
-            if(btn) {
-                btn.classList.remove('border-emerald-500', 'text-emerald-400');
-                btn.classList.add('border-transparent', 'text-slate-400');
-                btn.setAttribute('aria-selected', 'false');
-                btn.tabIndex = -1;
-            }
-          });
-
-          const target = document.getElementById(`tab-${tabId}`);
-          if (target) {
-              target.classList.remove('hidden');
-          } else {
-              console.error(`Target tab not found: tab-${tabId}`);
-              return;
-          }
-
-          const activeBtn = document.getElementById(`tab-btn-${tabId}`);
-          if(activeBtn) {
-              activeBtn.classList.remove('border-transparent', 'text-slate-400');
-              activeBtn.classList.add('border-emerald-500', 'text-emerald-400');
-              activeBtn.setAttribute('aria-selected', 'true');
-              activeBtn.tabIndex = 0;
-              activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-          }
-
-          if(tabId === 'history') renderHistory();
-      } catch(e) {
-          console.error("Error switching tab:", e);
-      }
-    }
+        window.scrollTo(0, 0);
+        if (!desktopNavigation.matches) {
+            document.getElementById(`tab-btn-${tabId}`).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+        if (tabId === 'history') renderHistory();
+    };
 
     let sessionHistory = [];
     try {
@@ -1607,7 +1569,7 @@
 
     function renderHistory() {
         const list = document.getElementById('history-list');
-        if (!list) return;
+        document.getElementById('clear-history-btn').disabled = sessionHistory.length === 0;
 
         list.innerHTML = '';
 
@@ -1615,10 +1577,11 @@
             const emptyMsg = translations[currentLang].no_history || 'Nenhum item processado nesta sessão.';
             const empty = document.createElement('div');
             empty.id = 'empty-history';
-            empty.className = 'text-center py-10 text-slate-500 italic';
+            empty.className = 'history-empty';
 
             const icon = document.createElement('i');
-            icon.className = 'fa-solid fa-clock-rotate-left text-3xl mb-3 opacity-20 block';
+            icon.className = 'fa-solid fa-clock-rotate-left';
+            icon.setAttribute('aria-hidden', 'true');
             const text = document.createElement('span');
             text.textContent = emptyMsg;
 
@@ -1634,7 +1597,7 @@
             const typeColor = item.type === 'images' ? 'text-emerald-500' : 'text-blue-500';
 
             const row = document.createElement('div');
-            row.className = 'bg-slate-800/50 p-3 rounded-lg border border-slate-700 hover:bg-slate-800 transition-colors flex justify-between items-center group';
+            row.className = 'history-row';
 
             const left = document.createElement('div');
             left.className = 'flex items-center gap-3 overflow-hidden';
@@ -1643,13 +1606,14 @@
             iconWrap.className = 'w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center shrink-0 border border-slate-700';
             const icon = document.createElement('i');
             icon.className = `fa-solid ${typeIcon} ${typeColor} text-xs`;
+            icon.setAttribute('aria-hidden', 'true');
             iconWrap.appendChild(icon);
 
             const meta = document.createElement('div');
             meta.className = 'min-w-0 flex flex-col';
 
             const name = document.createElement('span');
-            name.className = 'text-xs text-slate-300 font-medium truncate';
+            name.className = 'text-sm text-slate-300 font-medium truncate';
             name.title = item.filename || '';
             name.textContent = item.filename || '';
 
@@ -1677,9 +1641,9 @@
             if (item.type === 'images' && item.original && item.processed) {
                 const compareBtn = document.createElement('button');
                 compareBtn.type = 'button';
-                compareBtn.className = 'w-7 h-7 flex items-center justify-center bg-slate-700 hover:bg-emerald-600 text-slate-300 hover:text-white rounded transition-colors';
+                compareBtn.className = 'secondary-action history-action';
                 compareBtn.title = t('compare');
-                compareBtn.innerHTML = '<i class="fa-solid fa-code-compare text-xs"></i>';
+                compareBtn.innerHTML = '<i aria-hidden="true" class="fa-solid fa-code-compare text-xs"></i>';
                 compareBtn.addEventListener('click', () => {
                     showComparison(item.original, item.processed, item.original_size || '-', item.processed_size || '-');
                 });
@@ -1688,9 +1652,9 @@
 
             const openBtn = document.createElement('button');
             openBtn.type = 'button';
-            openBtn.className = 'w-7 h-7 flex items-center justify-center bg-slate-700 hover:bg-amber-600 text-slate-300 hover:text-white rounded transition-colors';
+            openBtn.className = 'secondary-action history-action';
             openBtn.title = t('open_folder');
-            openBtn.innerHTML = '<i class="fa-solid fa-folder-open text-xs"></i>';
+            openBtn.innerHTML = '<i aria-hidden="true" class="fa-solid fa-folder-open text-xs"></i>';
             openBtn.addEventListener('click', () => openLocation(item.processed));
             actions.appendChild(openBtn);
 
@@ -1699,9 +1663,9 @@
                 preview.href = `/preview?path=${encodeURIComponent(item.processed || '')}`;
                 preview.target = '_blank';
                 preview.rel = 'noopener noreferrer';
-                preview.className = 'w-7 h-7 flex items-center justify-center bg-slate-700 hover:bg-blue-600 text-slate-300 hover:text-white rounded transition-colors';
+                preview.className = 'secondary-action history-action';
                 preview.title = t('preview_image');
-                preview.innerHTML = '<i class="fa-solid fa-eye text-xs"></i>';
+                preview.innerHTML = '<i aria-hidden="true" class="fa-solid fa-eye text-xs"></i>';
                 actions.appendChild(preview);
             }
 
@@ -1776,24 +1740,22 @@
         e.preventDefault();
         e.stopPropagation();
         const dropZone = document.getElementById(`upload-source-${type}`);
-        dropZone.classList.add('border-emerald-500', 'bg-slate-800/80', 'scale-[1.02]');
-        document.getElementById(`icon-upload-${type}`).classList.add('text-emerald-500', 'scale-110');
+        dropZone.classList.add('is-dragging');
     }
 
     function handleDragLeave(e, type) {
         e.preventDefault();
         e.stopPropagation();
         const dropZone = document.getElementById(`upload-source-${type}`);
-        dropZone.classList.remove('border-emerald-500', 'bg-slate-800/80', 'scale-[1.02]');
-        document.getElementById(`icon-upload-${type}`).classList.remove('text-emerald-500', 'scale-110');
+        if (e.relatedTarget && dropZone.contains(e.relatedTarget)) return;
+        dropZone.classList.remove('is-dragging');
     }
 
     function handleDrop(e, type) {
         e.preventDefault();
         e.stopPropagation();
         const dropZone = document.getElementById(`upload-source-${type}`);
-        dropZone.classList.remove('border-emerald-500', 'bg-slate-800/80', 'scale-[1.02]');
-        document.getElementById(`icon-upload-${type}`).classList.remove('text-emerald-500', 'scale-110');
+        dropZone.classList.remove('is-dragging');
 
         const dt = e.dataTransfer;
         const files = dt.files;
@@ -2049,22 +2011,22 @@
             mode2.classList.remove('grid', 'grid-cols-2');
             if(hint) hint.textContent = t('compare_hint');
 
-            btn1.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
-            btn1.classList.remove('text-slate-400', 'hover:text-white');
+            btn1.classList.add('bg-emerald-600', 'text-ink', 'shadow-sm');
+            btn1.classList.remove('text-slate-400', 'hover:text-ink');
 
-            btn2.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
-            btn2.classList.add('text-slate-400', 'hover:text-white');
+            btn2.classList.remove('bg-emerald-600', 'text-ink', 'shadow-sm');
+            btn2.classList.add('text-slate-400', 'hover:text-ink');
         } else {
             mode1.classList.add('hidden');
             mode2.classList.remove('hidden');
             mode2.classList.add('grid', 'grid-cols-2');
             if(hint) hint.textContent = t('compare_side');
 
-            btn2.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
-            btn2.classList.remove('text-slate-400', 'hover:text-white');
+            btn2.classList.add('bg-emerald-600', 'text-ink', 'shadow-sm');
+            btn2.classList.remove('text-slate-400', 'hover:text-ink');
 
-            btn1.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
-            btn1.classList.add('text-slate-400', 'hover:text-white');
+            btn1.classList.remove('bg-emerald-600', 'text-ink', 'shadow-sm');
+            btn1.classList.add('text-slate-400', 'hover:text-ink');
         }
     }
 
@@ -2296,8 +2258,8 @@
                     if (type === 'images' && item.original && item.processed) {
                         const compareBtn = document.createElement('button');
                         compareBtn.type = 'button';
-                        compareBtn.className = 'px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded flex items-center gap-1 transition-colors';
-                        compareBtn.innerHTML = '<i class="fa-solid fa-code-compare"></i> <span data-i18n="compare"></span>';
+                        compareBtn.className = 'secondary-action';
+                        compareBtn.innerHTML = '<i aria-hidden="true" class="fa-solid fa-code-compare"></i> <span data-i18n="compare"></span>';
                         compareBtn.lastElementChild.textContent = t('compare');
                         compareBtn.addEventListener('click', () => {
                             showComparison(item.original, item.processed, item.original_size || '-', item.processed_size || '-');
@@ -2307,10 +2269,10 @@
 
                     const openBtn = document.createElement('button');
                     openBtn.type = 'button';
-                    openBtn.className = 'px-2 py-1 bg-amber-700 hover:bg-amber-600 text-white rounded flex items-center gap-1 transition-colors';
+                    openBtn.className = 'secondary-action history-action';
                     openBtn.title = t('open_folder');
                     openBtn.setAttribute('data-i18n-title', 'open_folder');
-                    openBtn.innerHTML = '<i class="fa-solid fa-folder-open"></i>';
+                    openBtn.innerHTML = '<i aria-hidden="true" class="fa-solid fa-folder-open"></i>';
                     openBtn.addEventListener('click', () => openLocation(item.processed));
                     actions.appendChild(openBtn);
 
@@ -2535,8 +2497,11 @@
                                 fill.style.width = '0%';
 
                                 const label = document.createElement('span');
-                                label.className = 'absolute inset-0 flex items-center justify-center text-[10px] text-white font-medium drop-shadow-md z-10 truncate px-2';
-                                label.textContent = data.file || '';
+                                label.className = 'absolute inset-0 flex items-center justify-center text-[10px] font-medium z-10 truncate px-2';
+                                const caption = document.createElement('span');
+                                caption.className = 'bg-slate-900 text-ink px-2 rounded truncate';
+                                caption.textContent = data.file || '';
+                                label.appendChild(caption);
 
                                 wrapper.appendChild(fill);
                                 wrapper.appendChild(label);

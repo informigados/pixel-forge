@@ -62,10 +62,9 @@ def test_frontend_polish_and_feedback_contract(project_root):
     content = _read_index(project_root)
 
     assert "showToast(t('folder_dialog_unavailable'), 'error');" in content
-    assert "p-4 sm:p-8" in content
-    assert "absolute top-4 right-4 z-50" not in content
-    assert "sm:absolute sm:top-4 sm:right-4" in content
-    assert 'id="sentinel-badge" class="hidden mx-auto w-fit' in content
+    assert '<main class="app-main"' in content
+    assert '<aside class="app-sidebar"' in content
+    assert "hidden" in _classes_for_id(content, "sentinel-badge")
     assert 'href="https://github.com/informigados/pixel-forge/"' in content
     assert 'href="http://github.com/informigados/pixel-forge/"' not in content
 

@@ -18,7 +18,9 @@ def test_index_includes_mobile_and_accessibility_regressions(project_root: Path)
     assert '<link rel="author" href="https://informigados.com.br/">' in index_html
     assert '<meta name="theme-color"' in index_html
     assert 'role="tablist"' in index_html
-    assert 'class="tab-strip flex flex-nowrap' in index_html
+    assert 'aria-orientation' in index_html
+    assert 'aria-controls="theme-menu"' in index_html
+    assert 'logo-light.png' in index_html and 'logo-dark.png' in index_html
     assert 'h-24 sm:h-32' in index_html
     assert 'aria-label="Qualidade da imagem"' in index_html
     assert 'aria-label="Qualidade do vídeo"' in index_html

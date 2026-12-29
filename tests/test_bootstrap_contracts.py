@@ -36,19 +36,11 @@ def test_about_tab_content_is_translatable_and_author_assets_exist(project_root:
     for key in [
         "about_header",
         "about_version",
-        "about_description",
-        "about_feature_presets_title",
-        "about_feature_presets_desc",
-        "about_feature_sentinel_title",
-        "about_feature_sentinel_desc",
-        "about_feature_performance_title",
-        "about_feature_performance_desc",
-        "about_feature_privacy_title",
-        "about_feature_privacy_desc",
-        "about_credits_title",
-        "about_built_by",
+        "app_description",
         "about_repo_link",
         "about_authors_title",
+        "btn_contribute",
+        "btn_support",
     ]:
         assert f'data-i18n="{key}"' in index_html
 
