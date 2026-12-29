@@ -23,6 +23,8 @@ It combines a FastAPI backend, FFmpeg/Pillow processing pipelines, and a respons
 
 Default content language in the product is **Portuguese (Brazil)**, with additional locale support for **Portuguese (Portugal)**, **English**, and **Spanish**.
 
+![Pixel Forge 1.2.0 in English showing the image conversion workspace](docs/assets/pixel-forge-1.2.0-en.png)
+
 ## ✨ Key Capabilities
 
 ### 🖼️ Image Processing
@@ -272,7 +274,7 @@ The backend supports runtime hardening with environment variables:
 
 ## 📝 Changelog
 
-### 1.2.0
+### 2026-12-29 (1.2.0)
 
 - Introduce the Pixel Forge logo for light and dark backgrounds and use its icon
   in the browser, desktop application and Windows installer.
