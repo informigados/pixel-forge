@@ -37,6 +37,47 @@ def test_exif_orientation_is_applied_before_metadata_removal(tmp_path, strip):
         assert bool(image.getexif().get(315)) is not strip
 
 
+@pytest.mark.parametrize("mode", ["P", "L", "RGB"])
+@pytest.mark.parametrize("target", ["png", "bmp"])
+@pytest.mark.parametrize("strip", [True, False])
+def test_convert_png_with_transparency_chunk(client, tmp_path, mode, target, strip):
+    source = tmp_path / "transparent.png"
+    image = Image.new(mode, (2, 1))
+    if mode == "P":
+        image.putpalette([0, 0, 0, 255, 0, 0])
+        image.putdata([0, 1])
+        transparency = bytes((0, 128))
+        foreground = (255, 0, 0)
+        opacity = 128
+    else:
+        image.putpixel((1, 0), 255 if mode == "L" else (255, 0, 0))
+        transparency = 0 if mode == "L" else (0, 0, 0)
+        foreground = (255, 255, 255) if mode == "L" else (255, 0, 0)
+        opacity = 255
+    exif = Image.Exif()
+    exif[315] = "Test author"
+    image.save(source, transparency=transparency, exif=exif)
+
+    response = client.post('/process', data={
+        "mode": "upload", "output_dir": str(tmp_path / "out"),
+        "target_format": target, "quality": "80", "strip_metadata": str(strip).lower(),
+    }, files={"files": (source.name, source.read_bytes(), "image/png")})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["processed_count"] == 1, response.json()
+    output = response.json()["results"][0]["processed"]
+    with Image.open(output) as result:
+        if target == "png":
+            assert result.getpixel((0, 0))[3] == 0
+            assert result.getpixel((1, 0)) == (*foreground, opacity)
+            assert "transparency" not in result.info
+            if strip:
+                assert not result.getexif()
+        else:
+            assert result.getpixel((0, 0)) == (255, 255, 255)
+            assert result.getpixel((1, 0)) == ((255, 127, 127) if mode == "P" else foreground)
+
+
 def test_recursive_conversion_excludes_destination_and_keeps_duplicate_names(tmp_path):
     source = tmp_path / "source"
     output = source / "output"

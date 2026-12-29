@@ -31,7 +31,7 @@ Default content language in the product is **Portuguese (Brazil)**, with additio
 
 - Convert between `JPG`, `PNG`, `WEBP`, `AVIF`, `BMP`, `TIFF`, and `ICO`
 - Quality controls and optional resize
-- Metadata stripping option for privacy workflows
+- Optional metadata removal for privacy workflows
 - Upload mode and folder mode
 - Before/after comparison with file size details
 
@@ -273,6 +273,11 @@ The backend supports runtime hardening with environment variables:
 - Repository hygiene blocks local/internal artifacts from being committed (see `.gitignore`).
 
 ## 📝 Changelog
+
+### 2026-12-29 (1.2.1)
+
+- Preserve transparent and partially transparent pixels in indexed and 8-bit grayscale/RGB PNGs when stripping metadata. JPG and BMP conversions composite those pixels onto white.
+- Add conversion API regression tests for indexed, grayscale and RGB PNG transparency. Thanks to [CH3SH-LC](https://github.com/CH3SH-LC) for reporting [#1](https://github.com/informigados/pixel-forge/issues/1) and proposing a fix.
 
 ### 2026-12-29 (1.2.0)
 

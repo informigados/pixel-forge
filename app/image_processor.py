@@ -65,14 +65,6 @@ def is_avif_available() -> bool:
     return AVIF_PLUGIN_AVAILABLE
 
 
-def _image_has_alpha(img: Image.Image) -> bool:
-    if "A" in img.getbands():
-        return True
-    if img.mode == "P":
-        return "transparency" in img.info
-    return False
-
-
 def _flatten_rgba_on_white(img: Image.Image) -> Image.Image:
     rgba = img.convert("RGBA")
     background = Image.new("RGB", rgba.size, (255, 255, 255))
@@ -81,22 +73,14 @@ def _flatten_rgba_on_white(img: Image.Image) -> Image.Image:
 
 
 def _prepare_image_for_target(img: Image.Image, target_format_upper: str) -> Image.Image:
-    has_alpha = _image_has_alpha(img)
-    supports_alpha = target_format_upper in ALPHA_SUPPORTED_FORMATS
-
-    if has_alpha and not supports_alpha:
+    if img.has_transparency_data:
+        if target_format_upper in ALPHA_SUPPORTED_FORMATS:
+            return img if img.mode == "RGBA" else img.convert("RGBA")
         return _flatten_rgba_on_white(img)
-
-    if supports_alpha:
-        if has_alpha and img.mode != "RGBA":
-            return img.convert("RGBA")
-        if not has_alpha and img.mode not in {"RGB", "L"}:
-            return img.convert("RGB")
+    if img.mode == "RGB" or (img.mode == "L" and target_format_upper in ALPHA_SUPPORTED_FORMATS):
         return img
+    return img.convert("RGB")
 
-    if img.mode != "RGB":
-        return img.convert("RGB")
-    return img
 
 
 def _select_resize_filter(
@@ -136,11 +120,11 @@ def process_single_image(
         if not strip_metadata:
             exif_data = img.info.get("exif")
         icc_profile = img.info.get("icc_profile") if not strip_metadata else None
-        # Pillow can implicitly copy metadata from info, even without save kwargs.
+        # Resolve PNG tRNS transparency before clearing metadata Pillow may copy on save.
+        img = _prepare_image_for_target(img, target_format_upper)
         if strip_metadata:
             img.info.clear()
 
-        img = _prepare_image_for_target(img, target_format_upper)
         new_width, new_height = compute_new_size(img.width, img.height, width, height)
         if (new_width, new_height) != (img.width, img.height):
             resize_filter = _select_resize_filter((img.width, img.height), (new_width, new_height))

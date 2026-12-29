@@ -732,7 +732,7 @@ async def lifespan(_: FastAPI):
                 _ = await sentinel_task
 
 
-app = FastAPI(title="Pixel Forge", version="1.2.0", lifespan=lifespan)
+app = FastAPI(title="Pixel Forge", version="1.2.1", lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
