@@ -66,8 +66,10 @@ def test_windows_icon_has_all_sizes_and_transparency(project_root):
     with Image.open(project_root / 'static/images/app-icon.ico') as icon:
         assert {(16,16), (32,32), (48,48), (256,256)} <= icon.ico.sizes()
         assert icon.convert('RGBA').getpixel((0,0))[3] == 0
-    with Image.open(project_root / 'static/images/logo.png') as logo:
-        assert logo.size == (2172, 724)
+    for variant in ('light', 'dark'):
+        with Image.open(project_root / f'static/images/logo-{variant}.png') as logo:
+            assert logo.size == (1200, 288)
+            assert logo.getpixel((0, 0))[3] == 0
 
 
 def test_close_terminates_only_active_conversion_processes():

@@ -1,4 +1,10 @@
-# 🎞️ Pixel Forge
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="static/images/logo-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="static/images/logo-light.png">
+    <img src="static/images/logo-light.png" alt="Pixel Forge" width="320">
+  </picture>
+</p>
 
 A local web app for converting and optimizing images and video on your own machine.
 
@@ -61,7 +67,7 @@ Default content language in the product is **Portuguese (Brazil)**, with additio
 
 - Backend: Python, FastAPI, Uvicorn
 - Media: Pillow (native AVIF support), FFmpeg/FFprobe
-- Frontend: HTML, TailwindCSS compilado localmente, Font Awesome local, Vanilla JavaScript
+- Frontend: HTML, locally compiled Tailwind CSS, Font Awesome, vanilla JavaScript
 - Tests: Pytest + FastAPI TestClient
 - CI: GitHub Actions (Linux and Windows matrix)
 
@@ -95,12 +101,12 @@ pixel-forge/
 
 ## ⚡ Quick Start
 
-### Windows installer (1.1.1)
+### Windows installer
 
-Download `PixelForge-1.1.1-setup-windows-x64.exe` from the
-[1.1.1 release](https://github.com/informigados/pixel-forge/releases/tag/v1.1.1).
+Download the Windows installer from
+[GitHub Releases](https://github.com/informigados/pixel-forge/releases).
 Requires Windows 10 (1809+) or Windows 11 x64. The installer creates Start menu
-and optional desktop shortcuts with the supplied Pixel Forge icon. Installation
+and optional desktop shortcuts with the Pixel Forge icon. Installation
 does not require administrator privileges. The Microsoft-signed offline WebView2
 installer is included and runs only if that runtime is absent.
 
@@ -108,7 +114,7 @@ The application opens in its own resizable window with minimize, maximize,
 restore and close controls. Closing the window shuts down its local server and
 active video conversions. No terminal or separate browser window is needed.
 Python, FFmpeg and Node.js do not need to be installed separately.
-The portable `PixelForge-1.1.1-windows-x64.exe` is also available, and requires
+The portable executable is also available with the release and requires
 WebView2 to be installed already. Use the full installer if it is missing.
 The first launch can take a few seconds while the executable extracts its runtime.
 
@@ -117,7 +123,8 @@ Configuration, temporary files and default outputs are stored in
 Set `PIXEL_FORGE_DATA_DIR` to use a different data directory.
 The existing source-based installation continues to use the project directory.
 The `.exe.sha256` release asset lets you verify the download using
-`Get-FileHash .\PixelForge-1.1.1-setup-windows-x64.exe -Algorithm SHA256`.
+`Get-FileHash .\PixelForge-<version>-setup-windows-x64.exe -Algorithm SHA256`
+with the version from your download.
 The executable is unsigned; Windows may display an unknown publisher notice.
 Third-party license texts are also available as a separate release download.
 
@@ -219,8 +226,9 @@ Install [Inno Setup 6](https://jrsoftware.org/isinfo.php) before building the in
 `build_installer.py` obtains the offline WebView2 installer from Microsoft and
 verifies its Authenticode signature before packaging it. `dist/` contains the
 installer, portable executable, SHA-256 checksums and third-party licenses archive.
-The supplied `static/images/icon.png` is converted to a multi-resolution `.ico`
-without stretching; `logo.png` is displayed at its original aspect ratio.
+The brand artwork is in `static/images/`. Use `logo-light.png` on light
+backgrounds and `logo-dark.png` on dark backgrounds. Both use the same
+aspect ratio. `icon.png` is the source for the web and Windows icons.
 User media and configuration are excluded from the build. If reusing manually
 installed FFmpeg binaries, also place the upstream `LICENSE` and `README.txt` in
 `bin/ffmpeg-license.txt` and `bin/ffmpeg-readme.txt`. Both are included automatically
@@ -264,6 +272,14 @@ The backend supports runtime hardening with environment variables:
 
 ## 📝 Changelog
 
+### 1.2.0
+
+- Introduce the Pixel Forge logo for light and dark backgrounds and use its icon
+  in the browser, desktop application and Windows installer.
+- Update the four interface languages, including media comparison, conversion
+  feedback and labels used by assistive technology.
+- Improve navigation, notifications and branding on narrow screens.
+
 ### 2026-11-03 (1.1.1)
 
 - Apply the supplied logo to the interface and supplied icon to the window,
@@ -298,7 +314,7 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 ## 👥 Authors
 
 - [Alex Brito](https://github.com/alexbritodev)
-- [INformigados](https://github.com/informigados)
+- [INformigados](https://informigados.com.br/)
 
 ## 📄 License
 

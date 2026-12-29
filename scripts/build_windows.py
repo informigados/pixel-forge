@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from build_brand_assets import build_icons
 
@@ -19,10 +20,13 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     if sys.platform != "win32":
         raise SystemExit("Build the Windows executable on Windows.")
+    with TemporaryDirectory(prefix="pixel-forge-release-") as staging:
+        build_executable(Path(staging))
+
+
+def build_executable(staging):
     version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
     icon_path = build_icons()
-    staging = ROOT / "build" / "release-assets"
-    staging.mkdir(parents=True, exist_ok=True)
     static = staging / "static"
     static.mkdir(exist_ok=True)
     for filename in ["index.html", "manifest.webmanifest"]:

@@ -61,12 +61,11 @@ def test_processing_console_and_video_mode_restore_contract(project_root):
 def test_frontend_polish_and_feedback_contract(project_root):
     content = _read_index(project_root)
 
-    assert "showToast('Não foi possível abrir o seletor de pasta.', 'error');" in content
-    assert "showToast('Erro ao selecionar pasta.', 'error');" in content
+    assert "showToast(t('folder_dialog_unavailable'), 'error');" in content
     assert "p-4 sm:p-8" in content
     assert "absolute top-4 right-4 z-50" not in content
     assert "sm:absolute sm:top-4 sm:right-4" in content
-    assert "hidden mx-auto sm:mx-0 sm:absolute sm:top-8 sm:right-8" in content
+    assert 'id="sentinel-badge" class="hidden mx-auto w-fit' in content
     assert 'href="https://github.com/informigados/pixel-forge/"' in content
     assert 'href="http://github.com/informigados/pixel-forge/"' not in content
 
@@ -119,7 +118,7 @@ def test_processing_flow_avoids_duplicate_submits_and_ws_races(project_root):
     assert "return Boolean(wsIsOpen && ws && ws.readyState === WebSocket.OPEN);" in content
     assert "if (hasActiveWebSocket()) {" in content
     assert "formData.append('client_id', clientId);" in content
-    assert "WebSocket ainda não está pronto; processamento seguirá sem progresso em tempo real." in content
+    assert "logToConsole(t('no_live_progress'));" in content
 
 
 def test_client_id_and_preset_contracts_use_supported_and_guarded_access(project_root):
@@ -134,5 +133,4 @@ def test_client_id_and_preset_contracts_use_supported_and_guarded_access(project
 def test_websocket_fallback_log_uses_correct_portuguese_accents(project_root):
     content = _read_index(project_root)
 
-    assert "WebSocket ainda não está pronto; processamento seguirá sem progresso em tempo real." in content
-    assert "WebSocket ainda nao esta pronto; processamento seguira sem progresso em tempo real." not in content
+    assert 'no_live_progress: "O processamento continua sem atualização em tempo real."' in content

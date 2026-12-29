@@ -45,7 +45,11 @@
 }
 
 :root { color-scheme: dark; }
-.brand-logo { display: block; width: 400px; max-width: 100%; height: auto; object-fit: contain; }
+.brand-logo {
+  display: block;
+  width: min(100%, 360px);
+  height: auto;
+}
 
 button, input, select { touch-action: manipulation; }
 button:focus-visible, a:focus-visible, label:focus-within {
@@ -65,8 +69,6 @@ input[type="file"]:focus-visible { outline: none; }
 .text-slate-500 { color: #94a3b8; }
 
 @media (max-width: 400px) {
-  header h1 { font-size: 2rem !important; gap: 12px !important; }
-  #image-presets, #video-presets { max-width: 225px; }
   #comparison-modal { padding: 8px; }
   #comparison-modal h3 { font-size: 1rem; }
   #comparison-modal > div > div:first-child > div { gap: 4px; }

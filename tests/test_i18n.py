@@ -16,7 +16,7 @@ def test_i18n_has_all_data_i18n_keys(project_root):
     index_file = project_root / "static" / "index.html"
     content = index_file.read_text(encoding="utf-8")
 
-    data_i18n_keys = set(re.findall(r'data-i18n="([^"]+)"', content))
+    data_i18n_keys = set(re.findall(r'data-i18n(?:-(?:aria-label|title|alt))?="([^"]+)"', content))
     assert data_i18n_keys, "Nenhuma chave data-i18n encontrada no HTML"
 
     pt_block = _extract_language_block(content, "pt", "'pt-pt'")

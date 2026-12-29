@@ -14,6 +14,8 @@ def test_index_includes_mobile_and_accessibility_regressions(project_root: Path)
     index_html = (project_root / "static" / "index.html").read_text(encoding="utf-8")
 
     assert '<meta name="description"' in index_html
+    assert '<meta name="author" content="INformigados">' in index_html
+    assert '<link rel="author" href="https://informigados.com.br/">' in index_html
     assert '<meta name="theme-color"' in index_html
     assert 'role="tablist"' in index_html
     assert 'class="tab-strip flex flex-nowrap' in index_html

@@ -595,6 +595,7 @@ async def _process_sentinel_file(
 
         await manager.broadcast({
             "type": "sentinel_complete",
+            "file": file_path.name,
             "original": str(dest_original),
             "processed": str(processed_path) if processed_path else "",
             "original_size": get_file_size_str(dest_original),
@@ -736,7 +737,7 @@ async def lifespan(_: FastAPI):
                 _ = await sentinel_task
 
 
-app = FastAPI(title="Pixel Forge", version="1.1.1", lifespan=lifespan)
+app = FastAPI(title="Pixel Forge", version="1.2.0", lifespan=lifespan)
 
 # Serve static files
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -1332,6 +1333,9 @@ async def process_videos(
                      await manager.send_personal_message({
                         "type": "status",
                         "category": "videos",
+                        "file": v_path.name,
+                        "index": i,
+                        "total": total_videos,
                         "message": f"Processando {v_path.name} ({i}/{total_videos})..."
                     }, safe_client_id)
 
@@ -1378,6 +1382,9 @@ async def process_videos(
                      await manager.send_personal_message({
                         "type": "status",
                         "category": "videos",
+                        "file": file.filename,
+                        "index": i + 1,
+                        "total": len(files),
                         "message": f"Processando upload {file.filename} ({i+1}/{len(files)})..."
                     }, safe_client_id)
 
