@@ -23,7 +23,7 @@ It combines a FastAPI backend, FFmpeg/Pillow processing pipelines, and a respons
 
 Default content language in the product is **Portuguese (Brazil)**, with additional locale support for **Portuguese (Portugal)**, **English**, and **Spanish**.
 
-![Pixel Forge 1.2.0 in English showing the image conversion workspace](docs/assets/pixel-forge-1.2.0-en.png)
+![Pixel Forge 1.2.0 in English showing the image conversion workspace](docs/assets/pixel-forge-1.2.0-en-landscape.png)
 
 ## ✨ Key Capabilities
 
