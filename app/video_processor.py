@@ -25,11 +25,9 @@ class VideoProcessor:
         self._process_lock = threading.Lock()
         self._active_processes = set()
         self._stopping = threading.Event()
-        # Check system PATH
         self.ffmpeg_path = shutil.which("ffmpeg")
         self.ffprobe_path = shutil.which("ffprobe")
         
-        # Check local bin folder
         local_bin_dir = get_app_base_path() / "bin"
         
         local_ffmpeg = local_bin_dir / ("ffmpeg.exe" if platform.system() == "Windows" else "ffmpeg")
@@ -77,7 +75,6 @@ class VideoProcessor:
                 input_path_str
             ]
             
-            # Run synchronously
             result = subprocess.run(
                 cmd,
                 capture_output=True,
@@ -123,7 +120,6 @@ class VideoProcessor:
             logger.info("Iniciando conversão (sync): %s", " ".join(cmd))
             
             # Using Popen for real-time output reading
-            # On Windows, we need to be careful with creationflags if needed, but usually defaults work
             process = subprocess.Popen(
                 cmd,
                 stdout=subprocess.PIPE,
@@ -142,7 +138,6 @@ class VideoProcessor:
             last_percent = -1
             stderr_lines = []
             
-            # Read stderr
             while True:
                 line = process.stderr.readline()
                 if not line and process.poll() is not None:
@@ -224,7 +219,6 @@ class VideoProcessor:
         try:
             ensure_directory(output_dir)
             
-            # 1. Get metadata (now async wrapper around sync)
             metadata = await self.get_video_metadata(file_path)
             duration_sec = 0.0
             try:
@@ -233,7 +227,6 @@ class VideoProcessor:
             except Exception as exc:
                 logger.debug("Falha ao interpretar duração do vídeo %s: %s", file_path, exc)
 
-            # Construct command (logic identical to before)
             final_ext = target_format
             if target_format == "mp4_hevc":
                 final_ext = "mp4"
@@ -306,15 +299,12 @@ class VideoProcessor:
             
             logger.info("Comando FFmpeg construído: %s", cmd)
 
-            # Prepare callback for sync execution
             loop = asyncio.get_running_loop()
             
             def sync_callback_wrapper(p):
                 if progress_callback:
-                    # Thread-safe call to async callback
                     asyncio.run_coroutine_threadsafe(progress_callback(p), loop)
 
-            # Run in thread
             return await asyncio.to_thread(
                 self._process_video_sync,
                 cmd,

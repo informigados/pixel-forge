@@ -26,7 +26,6 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, ConfigDict
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -84,7 +83,6 @@ class VideoTargetFormat(StrEnum):
     FLV = "flv"
     AVI = "avi"
 
-# --- WebSocket Manager ---
 class ConnectionManager:
     def __init__(self):
         self.active_connections: Dict[str, WebSocket] = {}
@@ -114,7 +112,6 @@ class ConnectionManager:
                 self.disconnect(client_id)
 
 manager = ConnectionManager()
-# -------------------------
 
 FOLDER_DIALOG_UNAVAILABLE_ERROR = "Seletor indisponível em ambiente sem interface gráfica"
 FOLDER_DIALOG_OPEN_ERROR = "Não foi possível abrir o seletor de pasta."
@@ -407,7 +404,6 @@ def _read_config_from_disk() -> Dict[str, Any]:
     except Exception:
         return default_config()
 
-# --- Sentinel Background Task ---
 sentinel_task: Optional[asyncio.Task] = None
 # Async lock protecting access to sentinel shared state.
 SENTINEL_STATE_LOCK: asyncio.Lock = asyncio.Lock()
@@ -642,7 +638,6 @@ async def sentinel_loop():
         try:
             config = load_config()
             
-            # Check if enabled and configured
             if not config.get("sentinel_enabled") or not config.get("watch_folder"):
                 await asyncio.sleep(SENTINEL_IDLE_POLL_SECONDS)
                 continue
@@ -739,7 +734,6 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Pixel Forge", version="1.2.0", lifespan=lifespan)
 
-# Serve static files
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 images_dir = STATIC_DIR / "images"
@@ -762,7 +756,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Security Headers Middleware
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     origin = request.headers.get("origin")
@@ -1302,7 +1295,6 @@ async def process_videos(
         )
         _register_allowed_root(output_dir_path)
         
-        # Define progress callback
         async def report_progress(filename: str, percent: int):
             if safe_client_id:
                 await manager.send_personal_message({
@@ -1322,13 +1314,11 @@ async def process_videos(
             )
             _register_allowed_root(source_dir_path)
             
-            # Iterate video files in folder
             video_paths = [p for p in iter_video_files(source_dir_path)
                            if source_dir_path == output_dir_path or not p.resolve().is_relative_to(output_dir_path)]
             total_videos = len(video_paths)
 
             for i, v_path in enumerate(video_paths, start=1):
-                # Report start
                 if safe_client_id:
                      await manager.send_personal_message({
                         "type": "status",
@@ -1388,7 +1378,6 @@ async def process_videos(
                         "message": f"Processando upload {file.filename} ({i+1}/{len(files)})..."
                     }, safe_client_id)
 
-                # Sanitize filename
                 original_name = file.filename or f"video_{i+1}"
                 safe_name = sanitize_filename(original_name) or f"video_{i+1}"
                 temp_name = f"{uuid.uuid4().hex}{Path(safe_name).suffix}"
@@ -1398,7 +1387,6 @@ async def process_videos(
                     bytes_written = 0
                     file_too_large = False
                     with open(temp_path, "wb") as buffer:
-                        # Stream copy
                         while content := await file.read(UPLOAD_CHUNK_SIZE):
                             bytes_written += len(content)
                             if bytes_written > MAX_VIDEO_UPLOAD_BYTES:
@@ -1422,7 +1410,6 @@ async def process_videos(
                             logger.warning("Falha ao remover upload de vídeo excedido %s: %s", temp_path, exc)
                         continue
                             
-                    # Process
                     async def file_progress(p, _name=original_name):
                         await report_progress(_name, p)
 
@@ -1449,7 +1436,6 @@ async def process_videos(
                     })
                     
                 finally:
-                    # Cleanup temp file
                     if temp_path.exists():
                         try:
                             temp_path.unlink(missing_ok=True)

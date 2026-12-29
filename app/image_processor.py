@@ -132,7 +132,6 @@ def process_single_image(
 
     with Image.open(source_path) as source:
         img = ImageOps.exif_transpose(source)
-        # Preserve EXIF if requested and available
         exif_data = None
         if not strip_metadata:
             exif_data = img.info.get("exif")
@@ -152,15 +151,12 @@ def process_single_image(
 
         save_kwargs = {"format": target_format_upper}
         
-        # Formats that support quality
         if target_format_upper in ["JPEG", "WEBP", "AVIF"]:
             save_kwargs["quality"] = quality_value
             
-        # Formats that support optimization
         if target_format_upper in ["JPEG", "PNG", "WEBP", "AVIF"]:
             save_kwargs["optimize"] = True
 
-        # Pass EXIF if preserved
         if exif_data and target_format_upper in ["JPEG", "WEBP", "AVIF"]:
             save_kwargs["exif"] = exif_data
 
@@ -215,7 +211,6 @@ def process_directory(
 
     for i, path in enumerate(image_paths):
         if progress_callback:
-            # Report progress
             try:
                 percent = int(((i) / total_files) * 100)
                 progress_callback(path.name, percent)

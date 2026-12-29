@@ -15,11 +15,8 @@ def get_app_base_path() -> Path:
     and development modes.
     """
     if getattr(sys, 'frozen', False):
-        # Running in a bundle
         return Path(sys._MEIPASS)
     else:
-        # Running in normal Python environment
-        # Assumes this file is in app/utils.py, so parent.parent is root
         return Path(__file__).resolve().parent.parent
 
 
@@ -56,7 +53,6 @@ def to_windows_long_path(path: Path | str) -> str:
     if sys.platform != "win32":
         return path_str
     
-    # Check if already has prefix
     if path_str.startswith("\\\\?\\"):
         return path_str
         

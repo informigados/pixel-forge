@@ -22,7 +22,6 @@ def find_free_port(start_port=8000, max_port=8100):
     for port in range(start_port, max_port):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             try:
-                # Tenta ligar na porta para ver se está disponível
                 # Verifica disponibilidade apenas na interface local para manter o escopo do app em loopback.
                 s.bind(('127.0.0.1', port))
                 return port
@@ -146,7 +145,6 @@ def main(argv=None) -> int:
     if not ensure_ffmpeg_available():
         return 1
 
-    # Tenta encontrar uma porta livre
     port = find_free_port()
     
     if port is None:
@@ -174,12 +172,9 @@ def main(argv=None) -> int:
     print(f"  Acesse: {url}")
     print("===================================================")
     
-    # Inicia a thread para abrir o navegador
     if not args.no_browser:
         threading.Thread(target=open_browser, args=(url,), daemon=True).start()
     
-    # Inicia o servidor Uvicorn
-    # 'app.main:app' é o caminho para a aplicação FastAPI
     # reload deve ficar desativado por padrão para execução estável (produção/local final).
     # Use PIXEL_FORGE_DEV_RELOAD=1 apenas em desenvolvimento.
     try:
