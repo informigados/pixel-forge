@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 from typing import Iterator, Tuple
@@ -26,8 +27,39 @@ def get_app_data_path() -> Path:
     if override:
         return Path(override).expanduser().resolve()
     if getattr(sys, "frozen", False):
+        if sys.platform == "darwin":
+            return Path.home() / "Library" / "Application Support" / "Pixel Forge"
+        if sys.platform.startswith("linux"):
+            data_home = Path(os.getenv("XDG_DATA_HOME", ""))
+            if not data_home.is_absolute():
+                data_home = Path.home() / ".local" / "share"
+            return data_home / "pixel-forge"
         return Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "PixelForge"
     return get_app_base_path()
+
+
+def find_media_tool(name: str) -> str | None:
+    filename = f"{name}.exe" if sys.platform == "win32" else name
+    bundled = get_app_base_path() / "bin" / filename
+    if bundled.is_file() and os.access(bundled, os.X_OK):
+        return str(bundled)
+    search_path = os.get_exec_path()
+    if sys.platform == "darwin":
+        # Finder launches apps without loading the user's shell profile.
+        search_path.extend(("/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"))
+    return shutil.which(name, path=os.pathsep.join(search_path))
+
+
+def external_program_env() -> dict[str, str] | None:
+    if not (getattr(sys, "frozen", False) and sys.platform.startswith("linux")):
+        return None
+    env = os.environ.copy()
+    # System programs must load their own libraries, not PyInstaller's copies.
+    if "LD_LIBRARY_PATH_ORIG" in env:
+        env["LD_LIBRARY_PATH"] = env.pop("LD_LIBRARY_PATH_ORIG")
+    else:
+        env.pop("LD_LIBRARY_PATH", None)
+    return env
 
 
 def unique_output_path(directory: Path, filename: str) -> Path:

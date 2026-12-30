@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "APP_VERSION=v1.3.0"
+set "APP_VERSION=v1.4.0"
 title PIXEL FORGE %APP_VERSION% - Sistema Profissional
 set "PYTHON_EXE="
 

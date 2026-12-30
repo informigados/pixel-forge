@@ -65,7 +65,6 @@ The workspace fills the application window. The sidebar becomes a horizontal tab
 - Security response headers middleware
 - Trusted host validation
 - Linux folder picker (`/select-folder`) requires a graphical session (`DISPLAY`/`WAYLAND_DISPLAY`)
-- Sentinel in-memory state currently runs on a single async loop task (parallelization would require explicit locking)
 
 ## 🧱 Tech Stack
 
@@ -73,7 +72,7 @@ The workspace fills the application window. The sidebar becomes a horizontal tab
 - Media: Pillow (native AVIF support), FFmpeg/FFprobe
 - Frontend: HTML, locally compiled Tailwind CSS, Font Awesome, vanilla JavaScript
 - Tests: Pytest + FastAPI TestClient
-- CI: GitHub Actions (Linux and Windows matrix)
+- CI: GitHub Actions tests on Windows, Linux and macOS, with package checks for Linux and macOS.
 
 ## 🗂️ Project Structure
 
@@ -145,14 +144,26 @@ run.bat
 
 `run.bat` already performs bootstrap (dependencies + FFmpeg check/setup) before starting.
 
-### 🐧 Linux/macOS
+### Linux DEB
+
+Download the `linux-amd64.deb` package for Ubuntu 22.04 or newer on x86-64 from [GitHub Releases](https://github.com/informigados/pixel-forge/releases). Install it with your package manager or run `sudo apt install ./PixelForge-1.4.0-linux-amd64.deb` in the download directory. Open **Pixel Forge** from the applications menu. The package starts the local service and opens the default browser. Closing the browser tab leaves the service running, which allows Sentinel to continue monitoring. Use the system monitor or run from a terminal and press Ctrl+C to stop it.
+
+The package manager installs FFmpeg, FFprobe, Zenity and the desktop launcher tools. Data is stored under `$XDG_DATA_HOME/pixel-forge` or `~/.local/share/pixel-forge` by default.
+
+### macOS DMG
+
+Choose `macos-arm64.dmg` for Apple Silicon or `macos-x86_64.dmg` for Intel. Open the image and drag **Pixel Forge** into **Applications**. The app runs in a native window, and its default data directory is `~/Library/Application Support/Pixel Forge`. The public build is ad-hoc signed and has no Apple notarization. See [Apple's guidance on opening downloaded apps](https://support.apple.com/102445) if macOS blocks the launch.
+
+Image conversion works immediately. For video conversion, install FFmpeg and FFprobe with `brew install ffmpeg`. Pixel Forge checks common Homebrew and MacPorts locations when launched from Finder.
+
+### Run from source on Linux or macOS
 
 ```bash
 chmod +x run.sh
 ./run.sh
 ```
 
-`run.sh` already performs bootstrap (dependencies + FFmpeg check/setup) before starting.
+`run.sh` creates a project virtual environment and checks for FFmpeg. Install FFmpeg with the system package manager to enable video conversion. The launcher also accepts `--no-browser` for headless use.
 
 ### 🛠️ Manual Setup (Any Platform)
 
@@ -275,6 +286,13 @@ The backend supports runtime hardening with environment variables:
 - Repository hygiene blocks local/internal artifacts from being committed (see `.gitignore`).
 
 ## 📝 Changelog
+
+### 2026-12-30 (1.4.0)
+
+- Add an Ubuntu x86-64 DEB, plus macOS disk images for Apple Silicon and Intel.
+- Validate Unix packages in GitHub Actions with real image and video conversions.
+- Use OS-specific data directories and find FFmpeg from Finder or the system package manager.
+- Isolate source dependencies in a project virtual environment. Add [the project roadmap](docs/roadmap.md).
 
 ### 2026-12-29 (1.3.0)
 

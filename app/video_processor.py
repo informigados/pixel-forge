@@ -3,14 +3,13 @@ import json
 import logging
 import platform
 import re
-import shutil
 import subprocess
 import threading
 import traceback
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
-from .utils import ensure_directory, get_app_base_path, sanitize_filename, to_windows_long_path, unique_output_path
+from .utils import ensure_directory, external_program_env, find_media_tool, sanitize_filename, to_windows_long_path, unique_output_path
 
 logger = logging.getLogger("pixelforge")
 
@@ -25,19 +24,9 @@ class VideoProcessor:
         self._process_lock = threading.Lock()
         self._active_processes = set()
         self._stopping = threading.Event()
-        self.ffmpeg_path = shutil.which("ffmpeg")
-        self.ffprobe_path = shutil.which("ffprobe")
-        
-        local_bin_dir = get_app_base_path() / "bin"
-        
-        local_ffmpeg = local_bin_dir / ("ffmpeg.exe" if platform.system() == "Windows" else "ffmpeg")
-        if local_ffmpeg.exists():
-            self.ffmpeg_path = str(local_ffmpeg)
-                
-        local_ffprobe = local_bin_dir / ("ffprobe.exe" if platform.system() == "Windows" else "ffprobe")
-        if local_ffprobe.exists():
-            self.ffprobe_path = str(local_ffprobe)
-                    
+        self.ffmpeg_path = find_media_tool("ffmpeg")
+        self.ffprobe_path = find_media_tool("ffprobe")
+
         if not self.ffmpeg_path:
             logger.warning("FFmpeg não encontrado no PATH do sistema. Processamento de vídeo não funcionará.")
         else:
@@ -82,6 +71,7 @@ class VideoProcessor:
                 encoding='utf-8',
                 timeout=30,
                 creationflags=_get_subprocess_creationflags(),
+                env=external_program_env(),
             )
             
             if result.returncode != 0:
@@ -128,6 +118,7 @@ class VideoProcessor:
                 encoding='utf-8',
                 errors='ignore',
                 creationflags=_get_subprocess_creationflags(),
+                env=external_program_env(),
             )
             with self._process_lock:
                 self._active_processes.add(process)

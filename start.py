@@ -1,6 +1,5 @@
 import argparse
 import os
-import shutil
 import socket
 import sys
 import threading
@@ -10,7 +9,7 @@ import webbrowser
 from pathlib import Path
 
 from setup_ffmpeg import download_ffmpeg
-from app.utils import get_app_base_path
+from app.utils import external_program_env, find_media_tool
 
 MIN_PYTHON_VERSION = (3, 11)
 
@@ -33,48 +32,24 @@ def open_browser(url):
     """Abre o navegador padrão após um breve delay."""
     time.sleep(2) # Aguarda o servidor iniciar
     print(f"Abrindo navegador em: {url}")
-    webbrowser.open(url)
-
-
-def _ffmpeg_local_paths(base_dir: Path) -> tuple[Path, Path]:
-    bin_dir = base_dir / "bin"
-    if os.name == "nt":
-        return (bin_dir / "ffmpeg.exe", bin_dir / "ffprobe.exe")
-    return (bin_dir / "ffmpeg", bin_dir / "ffprobe")
+    if getattr(sys, "frozen", False) and sys.platform.startswith("linux"):
+        import subprocess
+        subprocess.Popen(["xdg-open", url], env=external_program_env())
+    else:
+        webbrowser.open(url)
 
 
 def ensure_ffmpeg_available() -> bool:
-    """Ensure FFmpeg/FFprobe exists locally or on PATH; auto-download if missing."""
-    has_path_ffmpeg = bool(shutil.which("ffmpeg"))
-    has_path_ffprobe = bool(shutil.which("ffprobe"))
-    if has_path_ffmpeg and has_path_ffprobe:
-        print("FFmpeg detectado no PATH.")
+    if all(find_media_tool(name) for name in ("ffmpeg", "ffprobe")):
         return True
-
-    base_dir = get_app_base_path()
-    local_ffmpeg, local_ffprobe = _ffmpeg_local_paths(base_dir)
-    if local_ffmpeg.exists() and local_ffprobe.exists():
-        print(f"FFmpeg local detectado em: {base_dir / 'bin'}")
-        return True
-
-    print("FFmpeg não encontrado. Iniciando configuração automática...")
+    if getattr(sys, "frozen", False) or sys.platform != "win32":
+        print("FFmpeg e FFprobe indispon?veis. Consulte as instru??es de instala??o.")
+        return False
     try:
         download_ffmpeg()
     except Exception as exc:
-        print(f"Falha durante configuração automática do FFmpeg: {exc}")
-
-    has_path_ffmpeg = bool(shutil.which("ffmpeg"))
-    has_path_ffprobe = bool(shutil.which("ffprobe"))
-    if has_path_ffmpeg and has_path_ffprobe:
-        print("FFmpeg configurado com sucesso via PATH.")
-        return True
-    if local_ffmpeg.exists() and local_ffprobe.exists():
-        print(f"FFmpeg configurado com sucesso em: {base_dir / 'bin'}")
-        return True
-
-    print("Erro: FFmpeg/FFprobe nao disponiveis apos tentativa automatica.")
-    print("Execute setup_ffmpeg.py manualmente ou instale FFmpeg no PATH.")
-    return False
+        print(f"Falha durante configura??o autom?tica do FFmpeg: {exc}")
+    return all(find_media_tool(name) for name in ("ffmpeg", "ffprobe"))
 
 
 def ensure_supported_python_version(version_info=None) -> bool:
@@ -142,7 +117,7 @@ def main(argv=None) -> int:
 
     if not ensure_supported_python_version():
         return 1
-    if not ensure_ffmpeg_available():
+    if not ensure_ffmpeg_available() and sys.platform == "win32":
         return 1
 
     port = find_free_port()
@@ -156,7 +131,7 @@ def main(argv=None) -> int:
     url = f"http://localhost:{port}"
     reload_enabled = not getattr(sys, "frozen", False) and os.getenv("PIXEL_FORGE_DEV_RELOAD", "").strip().lower() in {"1", "true", "yes", "on"}
 
-    if not args.no_browser and not args.browser and (sys.platform == 'win32' or args.desktop):
+    if not args.no_browser and not args.browser and (sys.platform == 'win32' or args.desktop or (sys.platform == 'darwin' and getattr(sys, 'frozen', False))):
         from app.desktop import run_desktop, show_startup_error
         try:
             run_desktop(port)

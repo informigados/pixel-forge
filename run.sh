@@ -4,7 +4,7 @@ set -o nounset
 set -o pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-APP_VERSION="v1.3.0"
+APP_VERSION="v1.4.0"
 PYTHON_EXE=""
 
 fail() {
@@ -41,6 +41,11 @@ fi
 echo "[0/4] Verificando versao do Python..."
 "${PYTHON_EXE}" start.py --check-python || fail "Versao de Python incompatível."
 
+if [ "${PYTHON_EXE}" != ".venv/bin/python" ]; then
+  "${PYTHON_EXE}" -m venv .venv || fail "Não foi possível criar .venv. Instale o suporte a venv para o seu Python."
+  PYTHON_EXE=".venv/bin/python"
+fi
+
 echo "[1/4] Verificando pip..."
 if ! "${PYTHON_EXE}" -m pip --version >/dev/null 2>&1; then
   echo "[INFO] pip nao encontrado. Tentando instalar com ensurepip..."
@@ -62,8 +67,7 @@ fi
 
 echo "[3/4] Verificando FFmpeg e iniciando sistema..."
 if ! "${PYTHON_EXE}" start.py --check-ffmpeg; then
-  echo "[INFO] FFmpeg nao encontrado. Configurando..."
-  "${PYTHON_EXE}" setup_ffmpeg.py || fail "Falha na configuracao do FFmpeg."
+  echo "[INFO] A conversão de imagens está disponível. Para vídeos, instale FFmpeg e FFprobe pelo gerenciador de pacotes."
 else
   echo "[OK] FFmpeg ja disponivel."
 fi
@@ -76,4 +80,4 @@ fi
 
 echo
 echo "[OK] Ambiente pronto. Iniciando Pixel Forge..."
-"${PYTHON_EXE}" start.py || fail "Ocorreu um erro ao executar o sistema."
+exec "${PYTHON_EXE}" start.py "$@"

@@ -1,6 +1,10 @@
 # Third-party components
 
 Pixel Forge source code is distributed under the MIT license in LICENSE.
+On Linux, FFmpeg is installed as a separate system dependency. On macOS, users
+install FFmpeg separately for video conversion. The DEB and DMG ship the Python
+runtime and application dependencies and do not redistribute FFmpeg binaries.
+
 The Windows distribution includes independently licensed runtime components.
 Their license texts are included in the executable's `licenses` directory
 (extracted with the application at launch).

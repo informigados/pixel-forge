@@ -35,6 +35,7 @@ logger = logging.getLogger("pixelforge")
 from .image_processor import process_directory, process_single_image, get_file_size_str, is_avif_available
 from .video_processor import video_processor
 from .utils import (
+    external_program_env,
     get_app_base_path,
     get_app_data_path,
     is_supported_video_extension,
@@ -122,6 +123,18 @@ def _open_folder_dialog() -> tuple[str, str]:
         msg = FOLDER_DIALOG_UNAVAILABLE_ERROR
         logger.warning(msg)
         return "", msg
+
+    if platform.system() == "Linux" and (zenity := shutil.which("zenity")):
+        try:
+            result = subprocess.run(
+                [zenity, "--file-selection", "--directory"], capture_output=True,
+                text=True, env=external_program_env(), timeout=120,
+            )
+            if result.returncode in (0, 1):
+                return result.stdout.removesuffix("\n") if result.returncode == 0 else "", ""
+        except (OSError, subprocess.TimeoutExpired):
+            logger.exception("Could not launch Zenity")
+        return "", FOLDER_DIALOG_OPEN_ERROR
 
     script = (
         "import tkinter as tk\n"
@@ -732,7 +745,7 @@ async def lifespan(_: FastAPI):
                 _ = await sentinel_task
 
 
-app = FastAPI(title="Pixel Forge", version="1.3.0", lifespan=lifespan)
+app = FastAPI(title="Pixel Forge", version="1.4.0", lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
@@ -947,7 +960,7 @@ def open_file_location(path: str = Body(..., embed=True)):
         else:
             # codeql[py/path-injection]
             folder = p.parent if p.is_file() else p
-            subprocess.Popen(["xdg-open", str(folder)])
+            subprocess.Popen(["xdg-open", str(folder)], env=external_program_env())
         return {"status": "ok"}
     except Exception as exc:
         logger.error("Error opening location for %s: %s", p, exc)

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pixel Forge
+Comment=Convert and optimize images and videos locally
+Comment[pt_BR]=Converta e otimize imagens e vídeos localmente
+Exec=/usr/bin/pixel-forge
+Icon=pixel-forge
+Terminal=false
+Categories=Graphics;AudioVideo;
