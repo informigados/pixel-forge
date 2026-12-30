@@ -133,12 +133,31 @@ def test_sentinel_uses_video_format_for_default_image_config(tmp_path, monkeypat
     assert captured == ['mp4']
 
 
-def test_frozen_data_directory_is_persistent(tmp_path, monkeypatch):
+@pytest.mark.parametrize(('platform', 'expected'), [
+    ('win32', 'PixelForge'), ('linux', 'pixel-forge'),
+    ('darwin', 'Library/Application Support/Pixel Forge'),
+])
+def test_frozen_data_directory_is_persistent(tmp_path, monkeypatch, platform, expected):
     import app.utils as utils
     monkeypatch.setattr(utils.sys, 'frozen', True, raising=False)
+    monkeypatch.setattr(utils.sys, 'platform', platform)
+    monkeypatch.setattr(Path, 'home', lambda: tmp_path)
     monkeypatch.setenv('LOCALAPPDATA', str(tmp_path))
+    monkeypatch.setenv('XDG_DATA_HOME', str(tmp_path))
     monkeypatch.delenv('PIXEL_FORGE_DATA_DIR', raising=False)
-    assert utils.get_app_data_path() == tmp_path / 'PixelForge'
+    assert utils.get_app_data_path() == tmp_path / expected
+
+
+def test_frozen_linux_does_not_pass_bundled_libraries_to_system_tools(monkeypatch):
+    import app.utils as utils
+    monkeypatch.setattr(utils.sys, 'frozen', True, raising=False)
+    monkeypatch.setattr(utils.sys, 'platform', 'linux')
+    monkeypatch.setenv('LD_LIBRARY_PATH', '/bundle')
+    monkeypatch.setenv('LD_LIBRARY_PATH_ORIG', '/system')
+    assert utils.external_program_env()['LD_LIBRARY_PATH'] == '/system'
+    monkeypatch.delenv('LD_LIBRARY_PATH_ORIG')
+    assert 'LD_LIBRARY_PATH' not in utils.external_program_env()
+    assert utils.os.environ['LD_LIBRARY_PATH'] == '/bundle'
 
 
 def test_cross_site_posts_and_websockets_are_rejected(client):

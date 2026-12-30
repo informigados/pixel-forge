@@ -131,10 +131,10 @@ with the version from your download.
 The executable is unsigned; Windows may display an unknown publisher notice.
 Third-party license texts are also available as a separate release download.
 
-### ✅ Prerequisites
+### Prerequisites for running from source
 
 - Python `3.11+`
-- FFmpeg is auto-bootstrapped on first run (or install manually if preferred)
+- FFmpeg and FFprobe for video conversion. Windows can set them up automatically.
 
 ### 🪟 Windows
 
@@ -146,7 +146,7 @@ run.bat
 
 ### Linux DEB
 
-Download the `linux-amd64.deb` package for Ubuntu 22.04 or newer on x86-64 from [GitHub Releases](https://github.com/informigados/pixel-forge/releases). Install it with your package manager or run `sudo apt install ./PixelForge-1.4.0-linux-amd64.deb` in the download directory. Open **Pixel Forge** from the applications menu. The package starts the local service and opens the default browser. Closing the browser tab leaves the service running, which allows Sentinel to continue monitoring. Use the system monitor or run from a terminal and press Ctrl+C to stop it.
+Download the `linux-amd64.deb` package for Ubuntu x86-64 from [GitHub Releases](https://github.com/informigados/pixel-forge/releases). The package targets Ubuntu 22.04 or later. Install it with your package manager or run `sudo apt install ./PixelForge-1.4.0-linux-amd64.deb` in the download directory. Open **Pixel Forge** from the applications menu. The package starts the local service and opens the default browser. Closing the browser tab leaves the service running, which allows Sentinel to continue monitoring. Use the system monitor or run from a terminal and press Ctrl+C to stop it.
 
 The package manager installs FFmpeg, FFprobe, Zenity and the desktop launcher tools. Data is stored under `$XDG_DATA_HOME/pixel-forge` or `~/.local/share/pixel-forge` by default.
 
@@ -183,7 +183,7 @@ up manually. `run.bat` includes this step. Windows opens in desktop mode by
 default; `python start.py --browser` opens in the browser and
 `python start.py --no-browser` starts only the local server.
 
-`start.py` checks FFmpeg/FFprobe and auto-runs `setup_ffmpeg.py` when needed.
+`start.py` checks for FFmpeg and FFprobe. On Windows, source installations can download the tools when they are missing.
 
 The server starts on the first free port in the `8000-8100` range and prints the final URL in the console.
 
