@@ -7,10 +7,10 @@ import platform
 import shutil
 import subprocess
 import sys
+import sysconfig
 from tempfile import TemporaryDirectory
 
 from packaging.requirements import Requirement
-from PyInstaller.building.makespec import main as make_spec
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
@@ -29,6 +29,11 @@ def copy_runtime_resources(staging, desktop):
     notices.mkdir()
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
         shutil.copy2(ROOT / name, notices / name)
+    for directory in (Path(sys.base_prefix), Path(sysconfig.get_path("stdlib"))):
+        python_license = directory / "LICENSE.txt"
+        if python_license.is_file():
+            shutil.copy2(python_license, notices / "Python-LICENSE.txt")
+            break
 
     pending = [Requirement(line) for line in (ROOT / "requirements.txt").read_text().splitlines() if line.strip()]
     if desktop:
@@ -57,16 +62,25 @@ def copy_runtime_resources(staging, desktop):
 
 def build_bundle(staging, version, macos):
     name = "Pixel Forge" if macos else "pixel-forge"
-    spec = Path(make_spec(
-        [str(ROOT / "start.py")], name=name, specpath=str(staging), console=not macos,
-        noupx=True, pathex=[str(ROOT)],
-        datas=copy_runtime_resources(staging, macos),
-        hiddenimports=["app.main", "webview.platforms.cocoa"] if macos else ["app.main"],
-        collect_all=["uvicorn", "websockets", "PIL", "webview"] if macos else ["uvicorn", "websockets", "PIL"],
-        copy_metadata=["fastapi", "starlette", "opentelemetry-api"],
-        icon_file=[str(ROOT / "static/images/icon-512.png")] if macos else None,
-        bundle_identifier=APP_ID if macos else None,
-    ))
+    command = [
+        sys.executable, "-m", "PyInstaller.utils.cliutils.makespec", "--name", name,
+        "--specpath", str(staging), "--paths", str(ROOT), "--noupx",
+        "--hidden-import", "app.main",
+    ]
+    for source, destination in copy_runtime_resources(staging, macos):
+        command += ["--add-data", f"{source}:{destination}"]
+    for package in ("uvicorn", "websockets", "PIL"):
+        command += ["--collect-all", package]
+    for package in ("fastapi", "starlette", "opentelemetry-api"):
+        command += ["--copy-metadata", package]
+    if macos:
+        command += [
+            "--windowed", "--osx-bundle-identifier", APP_ID,
+            "--icon", str(ROOT / "static/images/icon-512.png"),
+            "--hidden-import", "webview.platforms.cocoa", "--collect-all", "webview",
+        ]
+    subprocess.run(command + [str(ROOT / "start.py")], cwd=ROOT, check=True)
+    spec = staging / f"{name}.spec"
     if macos:
         source = spec.read_text(encoding="utf-8")
         needle = f"bundle_identifier={APP_ID!r},"

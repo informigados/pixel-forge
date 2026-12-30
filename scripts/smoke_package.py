@@ -30,7 +30,11 @@ def main():
                 raise
             finally:
                 if process.poll() is None:
-                    process.terminate()
+                    if sys.platform == "win32":
+                        subprocess.run(["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                                       check=True, capture_output=True)
+                    else:
+                        process.terminate()
                     try:
                         process.wait(timeout=15)
                     except subprocess.TimeoutExpired:
