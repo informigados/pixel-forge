@@ -17,9 +17,9 @@ jobs:
         include:
           - runner: ubuntu-22.04
             artifact: linux-amd64
-          - runner: macos-15
+          - runner: macos-26
             artifact: macos-arm64
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             artifact: macos-x86_64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
@@ -68,11 +68,16 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           mountpoint="$(mktemp -d)"
+          installed="$(mktemp -d)"
           hdiutil attach dist/*.dmg -readonly -nobrowse -mountpoint "$mountpoint"
-          trap 'hdiutil detach "$mountpoint"' EXIT
-          app="$mountpoint/Pixel Forge.app"
+          trap 'hdiutil detach "$mountpoint" -force || true' EXIT
+          app="$installed/Pixel Forge.app"
+          ditto "$mountpoint/Pixel Forge.app" "$app"
+          hdiutil detach "$mountpoint" -force
+          trap - EXIT
           codesign --verify --deep --strict "$app"
           python scripts/smoke_package.py "$app/Contents/MacOS/Pixel Forge"
+          echo 'Verified the installed app, including real image and video conversions.'
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
