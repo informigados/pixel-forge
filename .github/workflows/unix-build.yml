@@ -44,7 +44,19 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           if ! command -v ffmpeg || ! command -v ffprobe; then
-            brew install ffmpeg
+            if [ "$RUNNER_ARCH" = X64 ]; then
+              work="$(mktemp -d)"
+              curl --fail --silent --show-error --location --retry 3 \
+                https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-1/micromamba-osx-64 \
+                --output "$work/micromamba"
+              echo "0d6a447ffb45a422089b10da0ee284a975e3c511e8445d561ce527626c542324  $work/micromamba" | shasum -a 256 -c
+              chmod +x "$work/micromamba"
+              "$work/micromamba" --root-prefix "$work/root" create --yes --prefix "$work/tools" \
+                --override-channels --channel conda-forge 'ffmpeg=9.1.*=gpl_*'
+              echo "$work/tools/bin" >> "$GITHUB_PATH"
+            else
+              brew install ffmpeg
+            fi
           fi
           python -m pip install pywebview==6.2.1
       - name: Install build and test dependencies
