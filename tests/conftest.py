@@ -13,7 +13,8 @@ def disable_sentinel_for_tests():
 
 
 @pytest.fixture
-def client():
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("PIXEL_FORGE_ALLOWED_DIRECTORIES", str(tmp_path))
     with TestClient(app, base_url="http://localhost") as test_client:
         yield test_client
 

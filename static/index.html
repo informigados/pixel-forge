@@ -838,6 +838,7 @@
         sentinel_error: "Erro (Sentinela): {file}",
         files_selected_count: "{count} arquivo(s) selecionado(s)",
         processing_finished_with_errors: "Concluído com erros ({count}).",
+        folder_not_authorized: "Selecione a pasta pelo seletor antes de usá-la.",
         folder_dialog_unavailable: "Não foi possível abrir o seletor de pasta."
       },
       'pt-pt': {
@@ -959,6 +960,7 @@
         sentinel_error: "Erro (Sentinela): {file}",
         files_selected_count: "{count} ficheiro(s) selecionado(s)",
         processing_finished_with_errors: "Concluído com erros ({count}).",
+        folder_not_authorized: "Selecione a pasta no seletor antes de a utilizar.",
         folder_dialog_unavailable: "Não foi possível abrir o seletor de pasta."
       },
       en: {
@@ -1080,6 +1082,7 @@
         sentinel_error: "Error (Sentinel): {file}",
         files_selected_count: "{count} file(s) selected",
         processing_finished_with_errors: "Completed with errors ({count}).",
+        folder_not_authorized: "Select the folder with the folder picker before using it.",
         folder_dialog_unavailable: "Unable to open the folder picker."
       },
       es: {
@@ -1201,6 +1204,7 @@
         sentinel_error: "Error (Centinela): {file}",
         files_selected_count: "{count} archivo(s) seleccionado(s)",
         processing_finished_with_errors: "Completado con errores ({count}).",
+        folder_not_authorized: "Selecciona la carpeta en el selector antes de usarla.",
         folder_dialog_unavailable: "No se pudo abrir el selector de carpeta."
       }
     };
@@ -2196,7 +2200,8 @@
             if(progressBar) progressBar.classList.remove('animate-pulse');
 
             if (!response.ok) {
-                const key = response.status === 413 ? 'upload_limit'
+                const key = response.status === 403 ? 'folder_not_authorized'
+                    : response.status === 413 ? 'upload_limit'
                     : response.status < 500 ? 'check_inputs' : 'status_error';
                 const errMsg = t(key);
                 setStatus(errMsg, 'error', type);
@@ -2418,7 +2423,7 @@
                 const msg = enabled ? translations[currentLang].sentinel_active : translations[currentLang].status_success;
                 showToast(msg, 'success');
             } else {
-                showToast(translations[currentLang].status_error, 'error');
+                showToast(t(res.status === 403 ? 'folder_not_authorized' : 'status_error'), 'error');
             }
         } catch (e) {
             console.error(e);

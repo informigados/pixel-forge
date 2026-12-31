@@ -132,7 +132,7 @@ def iter_image_files(root_dir: str | Path) -> Iterator[Path]:
         raise ValueError("Diretório de origem inválido")
     for path in directory.rglob("*"):
         relative = path.relative_to(directory)
-        if not _is_visible_relative_path(relative):
+        if not _is_visible_relative_path(relative) or not path.resolve().is_relative_to(directory):
             continue
         if path.is_file() and is_supported_image_extension(path.name):
             yield path
@@ -144,7 +144,7 @@ def iter_video_files(root_dir: str | Path) -> Iterator[Path]:
         raise ValueError("Diretório de origem inválido")
     for path in directory.rglob("*"):
         relative = path.relative_to(directory)
-        if not _is_visible_relative_path(relative):
+        if not _is_visible_relative_path(relative) or not path.resolve().is_relative_to(directory):
             continue
         if path.is_file() and is_supported_video_extension(path.name):
             yield path

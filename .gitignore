@@ -61,6 +61,9 @@ bin/*
 !bin/.gitkeep
 
 # Internal/private docs (do not publish)
+/docs/release-1.1.0-validation.md
+/docs/release-1.1.1-validation.md
+/docs/roadmap.md
 pixel_forge_mvp_readme.md
 pixel_forge_roadmap_implementacao.md
 Análise_*.md

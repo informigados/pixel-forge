@@ -68,9 +68,9 @@ def test_process_invalid_mode_returns_400(client):
     assert response.status_code == 422
 
 
-def test_image_upload_process_and_preview(client):
+def test_image_upload_process_and_preview(client, tmp_path):
     image_data = _make_png_bytes()
-    with tempfile.TemporaryDirectory() as td:
+    with tempfile.TemporaryDirectory(dir=tmp_path) as td:
         out_dir = str(Path(td) / "out")
         response = client.post(
             "/process",
@@ -94,8 +94,8 @@ def test_image_upload_process_and_preview(client):
         assert preview_response.status_code == 200
 
 
-def test_process_video_folder_empty_is_success(client):
-    with tempfile.TemporaryDirectory() as td:
+def test_process_video_folder_empty_is_success(client, tmp_path):
+    with tempfile.TemporaryDirectory(dir=tmp_path) as td:
         src = Path(td) / "source"
         out = Path(td) / "out"
         src.mkdir()
@@ -184,9 +184,10 @@ def test_register_allowed_root_missing_directory_does_not_expand_to_parent(tmp_p
             main_module.ALLOWED_PATH_ROOTS.update(original_roots)
 
 
-def test_validate_directory_input_allows_new_nested_output_path(tmp_path):
+def test_validate_directory_input_allows_new_nested_output_path(tmp_path, monkeypatch):
     import app.main as main_module
 
+    monkeypatch.setattr(main_module, "ALLOWED_PATH_ROOTS", {tmp_path.resolve()})
     target = tmp_path / "nested" / "output" / "images"
     validated = main_module._validate_directory_input(
         target,
@@ -195,6 +196,45 @@ def test_validate_directory_input_allows_new_nested_output_path(tmp_path):
     )
 
     assert validated == target.resolve()
+
+
+def test_external_folder_requires_native_selection(client, tmp_path, monkeypatch):
+    external = tmp_path.with_name(tmp_path.name + '-external')
+    external.mkdir()
+    source = external / 'image.png'
+    source.write_bytes(_make_png_bytes())
+    assert client.post('/config', json={'watch_folder': str(external)}).status_code == 403
+
+    request = {'mode': 'folder', 'source_dir': str(external), 'output_dir': str(tmp_path),
+               'target_format': 'png', 'quality': '80'}
+    assert client.post('/process', data=request).status_code == 403
+    assert client.get('/preview', params={'path': str(source)}).status_code == 403
+
+    monkeypatch.setattr('app.main._open_folder_dialog', lambda: (str(external), ''))
+    assert client.post('/select-folder').json() == {'path': str(external.resolve())}
+    assert client.post('/process', data=request).json()['processed_count'] == 1
+    assert client.get('/preview', params={'path': str(source)}).status_code == 200
+
+
+def test_preview_and_batch_stay_inside_approved_folder(client, tmp_path):
+    external = tmp_path.with_name(tmp_path.name + '-external')
+    external.mkdir()
+    source = external / 'image.png'
+    source.write_bytes(_make_png_bytes())
+    folder = tmp_path / 'source'
+    folder.mkdir()
+    link = folder / 'linked.png'
+    try:
+        link.symlink_to(source)
+    except OSError:
+        pytest.skip('Symlinks are unavailable on this host')
+    assert client.get('/preview', params={'path': str(link)}).status_code == 403
+    response = client.post('/process', data={
+        'mode': 'folder', 'source_dir': str(folder), 'output_dir': str(tmp_path / 'out'),
+        'target_format': 'png', 'quality': '80',
+    })
+    assert response.status_code == 200
+    assert response.json()['processed_count'] == 0
 
 
 def test_select_folder_returns_error_details_when_dialog_fails(client, monkeypatch):
@@ -279,9 +319,9 @@ def test_process_video_rejects_invalid_target_format(client):
     assert response.status_code == 422
 
 
-def test_process_transparent_png_to_jpg_uses_white_background(client):
+def test_process_transparent_png_to_jpg_uses_white_background(client, tmp_path):
     image_data = _make_transparent_png_bytes()
-    with tempfile.TemporaryDirectory() as td:
+    with tempfile.TemporaryDirectory(dir=tmp_path) as td:
         out_dir = str(Path(td) / "out")
         response = client.post(
             "/process",
@@ -485,8 +525,8 @@ def test_process_rejects_invalid_client_id(client):
     assert response.json()["detail"] == ERROR_INVALID_CLIENT_ID
 
 
-def test_websocket_receives_image_progress_for_folder_processing(client):
-    with tempfile.TemporaryDirectory() as td:
+def test_websocket_receives_image_progress_for_folder_processing(client, tmp_path):
+    with tempfile.TemporaryDirectory(dir=tmp_path) as td:
         src = Path(td) / "src"
         out = Path(td) / "out"
         src.mkdir()
@@ -598,6 +638,7 @@ def test_sentinel_video_processing_works_with_three_return_values(monkeypatch, t
     output_dir = tmp_path / "out"
     watch_dir.mkdir()
     output_dir.mkdir()
+    monkeypatch.setattr(main_module, "ALLOWED_PATH_ROOTS", {watch_dir.resolve(), output_dir.resolve()})
     video_file = watch_dir / "clip.mp4"
     video_file.write_bytes(b"fake-video-bytes")
 

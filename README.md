@@ -59,8 +59,7 @@ The workspace fills the application window. The sidebar becomes a horizontal tab
 - Streamed uploads (avoid loading full files in memory)
 - Upload limits by file count and file size (configurable via environment variables)
 - Temporary file cleanup policy (age + max file count)
-- Path allowlist checks for file preview and open-location endpoints
-- Path allowlist roots are in-memory and session-scoped (after restart, only startup/config roots are available)
+- Select external folders with the native picker before using them. Requests may access only approved folders, including the built-in output directory and paths already saved in local settings.
 - Filename sanitization
 - Security response headers middleware
 - Trusted host validation
@@ -257,6 +256,7 @@ The backend supports runtime hardening with environment variables:
 
 - `PIXEL_FORGE_DISABLE_SENTINEL`
 - `PIXEL_FORGE_DATA_DIR`
+- `PIXEL_FORGE_ALLOWED_DIRECTORIES` for trusted headless folders, separated by `;` on Windows or `:` on Linux/macOS
 - `PIXEL_FORGE_MAX_IMAGE_UPLOAD_FILES`
 - `PIXEL_FORGE_MAX_VIDEO_UPLOAD_FILES`
 - `PIXEL_FORGE_MAX_IMAGE_UPLOAD_BYTES`
@@ -292,7 +292,7 @@ The backend supports runtime hardening with environment variables:
 - Add an Ubuntu x86-64 DEB, plus macOS disk images for Apple Silicon and Intel.
 - Validate Unix packages in GitHub Actions with real image and video conversions.
 - Use OS-specific data directories and find FFmpeg from Finder or the system package manager.
-- Isolate source dependencies in a project virtual environment. Add [the project roadmap](docs/roadmap.md).
+- Isolate source dependencies in a project virtual environment.
 
 ### 2026-12-29 (1.3.0)
 

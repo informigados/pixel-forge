@@ -10,6 +10,7 @@ import os
 import platform
 import re
 import subprocess
+import stat
 import sys
 import threading
 import tempfile
@@ -250,7 +251,7 @@ def _validate_optional_client_id(client_id: Optional[str]) -> Optional[str]:
         raise HTTPException(status_code=400, detail=CLIENT_ID_ERROR_DETAIL) from exc
 
 
-def _normalize_path_string(path_value: str | Path) -> Path:
+def _normalize_path_string(path_value: str | Path) -> str:
     raw = str(path_value).strip()
     if not raw:
         raise ValueError("Caminho vazio")
@@ -260,8 +261,25 @@ def _normalize_path_string(path_value: str | Path) -> Path:
     expanded = os.path.expanduser(raw)
     if not os.path.isabs(expanded):
         expanded = os.path.join(str(BASE_DIR), expanded)
-    normalized = os.path.realpath(os.path.abspath(expanded))
-    return Path(normalized)
+    return os.path.realpath(os.path.abspath(expanded))
+
+
+def _resolve_allowed_path(path_value: str | Path) -> Path:
+    try:
+        # Compare canonical paths so ".." and symlinks cannot bypass the allowed roots.
+        candidate = _normalize_path_string(path_value)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail="Caminho inválido") from exc
+
+    with ALLOWED_PATHS_LOCK:
+        roots = tuple(ALLOWED_PATH_ROOTS)
+    for root in roots:
+        root_path = str(root)
+        if candidate == root_path:
+            return root
+        if candidate.startswith(os.path.join(root_path, "")):
+            return Path(candidate)
+    raise HTTPException(status_code=403, detail="Acesso negado para este caminho")
 
 
 def _validate_directory_input(
@@ -270,74 +288,34 @@ def _validate_directory_input(
     field_name: str,
     must_exist: bool,
 ) -> Path:
+    candidate = _resolve_allowed_path(path_value)
     try:
-        candidate = _normalize_path_string(path_value)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=f"{field_name} inválido") from exc
-
-    if must_exist:
-        # codeql[py/path-injection]
-        if not candidate.exists() or not candidate.is_dir():
-            raise HTTPException(status_code=400, detail=f"{field_name} inválido")
-    else:
-        current = candidate
-        # codeql[py/path-injection]
-        while not current.exists():
-            parent = current.parent
-            if parent == current:
-                raise HTTPException(status_code=400, detail=f"{field_name} inválido")
-            current = parent
-        # codeql[py/path-injection]
-        if not current.is_dir():
-            raise HTTPException(status_code=400, detail=f"{field_name} inválido")
-    return candidate
+        if stat.S_ISDIR(candidate.stat().st_mode):
+            return candidate
+    except FileNotFoundError:
+        if not must_exist:
+            # Validate the nearest existing ancestor before accepting a new directory.
+            current = candidate.parent
+            while True:
+                if current.is_dir():
+                    return candidate
+                if current.exists() or current == current.parent:
+                    break
+                current = current.parent
+    except OSError:
+        pass
+    raise HTTPException(status_code=400, detail=f"{field_name} inválido")
 
 
 def _register_allowed_root(path: Path) -> None:
-    """Register a root directory that endpoints can safely access."""
-    candidate = path
-    # codeql[py/path-injection]
-    if candidate.exists() and candidate.is_file():
-        root = candidate.parent
-    else:
-        # Treat missing paths as intended directory roots, not as parent fallback.
-        root = candidate
+    """Register a directory granted by the application, configuration or native picker."""
     with ALLOWED_PATHS_LOCK:
-        ALLOWED_PATH_ROOTS.add(root)
-
-
-def _is_within_root(path: Path, root: Path) -> bool:
-    try:
-        path.relative_to(root)
-        return True
-    except ValueError:
-        return False
-
-
-def _is_allowed_path(path: Path) -> bool:
-    resolved = os.path.realpath(os.path.abspath(str(path)))
-    with ALLOWED_PATHS_LOCK:
-        roots = [os.path.realpath(os.path.abspath(str(root))) for root in ALLOWED_PATH_ROOTS]
-
-    for root in roots:
-        try:
-            if os.path.commonpath([resolved, root]) == root:
-                return True
-        except ValueError:
-            continue
-    return False
+        ALLOWED_PATH_ROOTS.add(path)
 
 
 def _validate_allowed_media_file(path_value: str) -> Path:
-    try:
-        candidate = _normalize_path_string(path_value)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Caminho inválido") from exc
-
-    if not _is_allowed_path(candidate):
-        raise HTTPException(status_code=403, detail="Acesso negado para este caminho")
-    # codeql[py/path-injection]
-    if not candidate.exists() or not candidate.is_file():
+    candidate = _resolve_allowed_path(path_value)
+    if not candidate.is_file():
         raise HTTPException(status_code=404, detail="Arquivo não encontrado")
     if not (is_supported_image_extension(candidate.name) or is_supported_video_extension(candidate.name)):
         raise HTTPException(status_code=400, detail="Apenas arquivos de mídia podem ser visualizados")
@@ -345,23 +323,26 @@ def _validate_allowed_media_file(path_value: str) -> Path:
 
 
 def _validate_allowed_existing_path(path_value: str) -> Path:
-    try:
-        candidate = _normalize_path_string(path_value)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Caminho inválido") from exc
-
-    if not _is_allowed_path(candidate):
-        raise HTTPException(status_code=403, detail="Acesso negado para este caminho")
-    # codeql[py/path-injection]
+    candidate = _resolve_allowed_path(path_value)
     if not candidate.exists():
         raise HTTPException(status_code=404, detail="Arquivo não encontrado")
     return candidate
 
 
-def _initialize_allowed_roots() -> None:
-    _register_allowed_root(BASE_DIR / "output")
-    _register_allowed_root(TEMP_COMPARE_DIR)
-    _register_allowed_root(BASE_DIR / "temp_uploads")
+def _initialize_allowed_roots(config: Dict[str, Any]) -> None:
+    configured = [config.get(key) for key in ("output_dir", "source_dir", "watch_folder")]
+    configured.extend(os.getenv("PIXEL_FORGE_ALLOWED_DIRECTORIES", "").split(os.pathsep))
+    roots = set()
+    for path in (BASE_DIR / "output", TEMP_COMPARE_DIR, BASE_DIR / "temp_uploads", *configured):
+        if not path:
+            continue
+        try:
+            roots.add(Path(_normalize_path_string(path)))
+        except (ValueError, OSError):
+            logger.warning("Pasta inválida ignorada na inicialização")
+    with ALLOWED_PATHS_LOCK:
+        ALLOWED_PATH_ROOTS.clear()
+        ALLOWED_PATH_ROOTS.update(roots)
 
 
 def _cleanup_temp_directory(directory: Path, max_age_seconds: int, max_files: int) -> None:
@@ -510,10 +491,10 @@ def _prepare_sentinel_directories(config: Dict[str, Any], watch_dir: Path) -> Di
         "processed": sentinel_root / "processed",
         "errors": sentinel_root / "errors",
     }
-    for directory in directories.values():
+    for key, directory in directories.items():
+        directory = _resolve_allowed_path(directory)
         directory.mkdir(parents=True, exist_ok=True)
-    _register_allowed_root(output_dir)
-    _register_allowed_root(sentinel_root)
+        directories[key] = directory
     return directories
 
 
@@ -672,7 +653,11 @@ async def sentinel_loop():
                 if not file_type:
                     continue
 
+                if file_path.is_symlink():
+                    continue
                 file_key = file_path.resolve()
+                if not file_key.is_relative_to(watch_dir):
+                    continue
                 if await _async_should_skip_sentinel_file(file_key, now_ts):
                     continue
                 if not await _check_file_stability(file_path, SENTINEL_FILE_STABILITY_SECONDS):
@@ -697,7 +682,8 @@ async def sentinel_loop():
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     global sentinel_task
-    _initialize_allowed_roots()
+    config = load_config()
+    _initialize_allowed_roots(config)
     (TEMP_COMPARE_DIR).mkdir(parents=True, exist_ok=True)
     (BASE_DIR / "temp_uploads").mkdir(parents=True, exist_ok=True)
     await asyncio.gather(
@@ -714,18 +700,6 @@ async def lifespan(_: FastAPI):
             TEMP_FILES_MAX_COUNT,
         ),
     )
-    config = load_config()
-    if config.get("output_dir"):
-        try:
-            _register_allowed_root(
-                _validate_directory_input(
-                    config["output_dir"],
-                    field_name="Pasta de saída",
-                    must_exist=False,
-                )
-            )
-        except HTTPException as exc:
-            logger.warning("Configuração ignorada para output_dir inválido: %s", exc.detail)
     if _read_bool_env("PIXEL_FORGE_DISABLE_SENTINEL", False):
         logger.info("Sentinel loop desativado por variável de ambiente.")
         sentinel_task = None
@@ -881,7 +855,6 @@ def update_config(config: ConfigUpdateRequest) -> Dict[str, str]:
                     must_exist=must_exist,
                 )
                 payload[key] = str(validated)
-                _register_allowed_root(validated)
         save_config(payload)
         return {"status": "ok"}
     except HTTPException:
@@ -905,9 +878,11 @@ def select_folder_dialog() -> Dict[str, str]:
         folder, error = _open_folder_dialog()
     if folder:
         try:
-            validated = _validate_directory_input(folder, field_name="Pasta selecionada", must_exist=True)
-        except HTTPException as exc:
-            logger.warning("Seletor retornou pasta inválida: %s", exc.detail)
+            validated = Path(_normalize_path_string(folder))
+            if not validated.is_dir():
+                raise ValueError("Pasta selecionada inexistente")
+        except (ValueError, OSError):
+            logger.warning("Seletor retornou pasta inválida")
             return {"path": "", "error": "Pasta selecionada inválida"}
         _register_allowed_root(validated)
         return {"path": str(validated)}
@@ -934,7 +909,6 @@ def system_check() -> Dict[str, bool]:
 def preview_file(path: str):
     """Serves a local file for preview/comparison."""
     file_path = _validate_allowed_media_file(path)
-    # codeql[py/path-injection]
     return FileResponse(file_path)
 
 
@@ -946,19 +920,16 @@ def open_file_location(path: str = Body(..., embed=True)):
     
     try:
         if platform.system() == "Windows":
-            # codeql[py/path-injection]
             if p.is_file():
                 subprocess.Popen(["explorer", f"/select,{str(p)}"])
             else:
                 subprocess.Popen(["explorer", str(p)])
         elif platform.system() == "Darwin":
-            # codeql[py/path-injection]
             if p.is_file():
                 subprocess.Popen(["open", "-R", str(p)])
             else:
                 subprocess.Popen(["open", str(p)])
         else:
-            # codeql[py/path-injection]
             folder = p.parent if p.is_file() else p
             subprocess.Popen(["xdg-open", str(folder)], env=external_program_env())
         return {"status": "ok"}
@@ -1000,7 +971,6 @@ def _resolve_image_request(
     strip_metadata: bool,
 ) -> Dict[str, Any]:
     output_path = _validate_directory_input(output_dir, field_name="Pasta de destino", must_exist=False)
-    _register_allowed_root(output_path)
 
     return {
         "mode": mode.value,
@@ -1052,7 +1022,6 @@ async def _process_folder_images(
         field_name="Pasta de origem",
         must_exist=True,
     )
-    _register_allowed_root(src)
     count, errors, duration, results = await asyncio.to_thread(
         process_directory,
         str(src),
@@ -1306,7 +1275,6 @@ async def process_videos(
             field_name="Pasta de destino",
             must_exist=False,
         )
-        _register_allowed_root(output_dir_path)
         
         async def report_progress(filename: str, percent: int):
             if safe_client_id:
@@ -1325,7 +1293,6 @@ async def process_videos(
                 field_name="Pasta de origem",
                 must_exist=True,
             )
-            _register_allowed_root(source_dir_path)
             
             video_paths = [p for p in iter_video_files(source_dir_path)
                            if source_dir_path == output_dir_path or not p.resolve().is_relative_to(output_dir_path)]
